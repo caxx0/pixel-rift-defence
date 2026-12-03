@@ -1,0 +1,1244 @@
+package com.pixelrift.defence.game
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Coeur du jeu : état, simulation et rendu d'un tower defense de type
+ * "champ ouvert" (les tourelles bloquent les unités au sol, il faut bâtir
+ * un labyrinthe ; les dragons volent au-dessus).
+ */
+class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
+
+    companion object {
+        const val VW = 480
+        const val VH = 800
+        const val CELL = 24
+        const val COLS = 20
+        const val ROWS = 28
+        const val MAP_H = ROWS * CELL
+
+        const val SPAWN_CX = 2
+        const val SPAWN_CY = 1
+        const val EXIT_CX = 17
+        const val EXIT_CY = 26
+
+        const val INF = Int.MAX_VALUE / 4
+
+        val DX = intArrayOf(1, -1, 0, 0)
+        val DY = intArrayOf(0, 0, 1, -1)
+
+        val DECOR_ROCHERS = listOf(9 to 6, 10 to 6, 10 to 7, 6 to 20, 7 to 20, 13 to 13, 14 to 13)
+        val DECOR_ARBRES = listOf(
+            4 to 10, 5 to 10, 4 to 11, 15 to 7, 16 to 7, 15 to 8, 9 to 16, 10 to 16,
+            3 to 23, 3 to 24, 16 to 20, 16 to 21, 12 to 3, 7 to 15
+        )
+    }
+
+    enum class Screen { TITLE, PLAYING, PAUSED, GAMEOVER, VICTORY }
+    enum class Mode { WAVES50, ENDLESS }
+    enum class Diff { NORMAL, HARD }
+
+    enum class TType(
+        val nom: String,
+        val cost: Int,
+        val upg: IntArray,
+        val dmg: FloatArray,
+        val rate: FloatArray,
+        val range: FloatArray,
+        val base: String,
+        val head: String,
+        val desc: String
+    ) {
+        BASTION("Bastion", 10, intArrayOf(15, 30),
+            floatArrayOf(7f, 12f, 20f), floatArrayOf(1.2f, 1.3f, 1.4f), floatArrayOf(84f, 92f, 100f),
+            "base1", "head1", "Tir rapide"),
+        VENIN("Venin", 20, intArrayOf(30, 60),
+            floatArrayOf(4f, 6f, 9f), floatArrayOf(1.0f, 1.05f, 1.1f), floatArrayOf(84f, 90f, 96f),
+            "base2", "head2", "Poison"),
+        MORTIER("Mortier", 50, intArrayOf(60, 110),
+            floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(120f, 128f, 136f),
+            "base3", "head3", "Zone + ralentit"),
+        ORAGE("Orage", 100, intArrayOf(120, 220),
+            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(105f, 112f, 120f),
+            "base4", "head4", "Eclair chainé")
+    }
+
+    enum class EType(
+        val sprite: String,
+        val hp: Int,
+        val spd: Float,
+        val bounty: Int,
+        val leak: Int,
+        val armor: Int,
+        val flying: Boolean
+    ) {
+        MELEE("melee", 26, 42f, 3, 1, 0, false),
+        CASTER("caster", 20, 48f, 4, 1, 0, false),
+        SUPER("super", 210, 30f, 15, 2, 3, false),
+        DRAGON("dragon", 120, 58f, 14, 2, 0, true),
+        MINOTAURE("minotaure", 700, 24f, 80, 5, 5, false),
+        MOMIE("momie", 700, 26f, 80, 5, 4, false),
+        PYROMANCIENNE("pyromancienne", 700, 25f, 80, 5, 3, false),
+        VALKYRIE("valkyrie", 700, 30f, 90, 5, 3, true),
+        MAITRELAME("maitrelame", 700, 34f, 80, 5, 4, false),
+        MAGERUNES("magerunes", 700, 24f, 80, 5, 5, false)
+    }
+
+    class Enemy(val type: EType, x: Float, y: Float, val hpMax: Int) {
+        var x = x
+        var y = y
+        var hp = hpMax.toFloat()
+        var poisonDps = 0f
+        var poisonT = 0f
+        var slowT = 0f
+        var flash = 0f
+        var anim = Random.nextFloat() * 6f
+        var wob = Random.nextFloat() * 6f
+        var metric = 0f
+        var dead = false
+        var targetCell = -1
+    }
+
+    class Turret(val type: TType, val cx: Int, val cy: Int) {
+        var level = 1
+        var cd = 0f
+        var angle = 0f
+        var invested = type.cost
+        val x = cx * CELL + 12f
+        val y = cy * CELL + 12f
+        val dmg: Float get() = type.dmg[level - 1]
+        val rate: Float get() = type.rate[level - 1]
+        val range: Float get() = type.range[level - 1]
+        fun upgradeCost() = type.upg[level - 1]
+        fun sellValue() = (invested * 0.7f).toInt()
+    }
+
+    class Projectile(
+        var x: Float, var y: Float,
+        val kind: Int,
+        var dmg: Float,
+        val splash: Float,
+        val poison: Float,
+        val slow: Float,
+        var target: Enemy?,
+        val speed: Float
+    ) {
+        var alive = true
+        var tx = 0f
+        var ty = 0f
+
+        init {
+            val t = target
+            if (t != null) {
+                tx = t.x; ty = t.y
+            }
+        }
+    }
+
+    class Fx(
+        val kind: Int,
+        var x: Float, var y: Float,
+        var life: Float,
+        var color: Int = Color.WHITE,
+        var text: String = "",
+        var r: Float = 0f,
+        var points: FloatArray? = null
+    ) {
+        val max = life
+    }
+
+    class SpawnEvent(val t: Float, val type: EType)
+
+    // ------------------------------------------------------------ état
+
+    var screen = Screen.TITLE
+    var mode = Mode.WAVES50
+    var diff = Diff.NORMAL
+
+    var gold = 60
+    var lives = 20
+    var wave = 0
+    var kills = 0
+    var score = 0
+    var speedMult = 1
+
+    var buildType: TType? = null
+    var selected: Turret? = null
+    var shake = 0f
+    var time = 0f
+
+    private var msg = ""
+    private var msgT = 0f
+    private var msgColor = Color.WHITE
+
+    val enemies = ArrayList<Enemy>()
+    val turrets = ArrayList<Turret>()
+    val projectiles = ArrayList<Projectile>()
+    val fx = ArrayList<Fx>()
+
+    private val occupied = arrayOfNulls<Turret>(COLS * ROWS)
+    private val blockedDecor = BooleanArray(COLS * ROWS)
+    private val flow = IntArray(COLS * ROWS)
+    private val bfsTmp = IntArray(COLS * ROWS)
+
+    private var plan: List<SpawnEvent> = emptyList()
+    private var planIdx = 0
+    private var planClock = 0f
+    var waveActive = false
+    var intermission = 6f
+
+    @Volatile
+    var buttons: Map<String, RectF> = emptyMap()
+
+    private var map: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+
+    val spawnX = SPAWN_CX * CELL + 12f
+    val spawnY = SPAWN_CY * CELL + 12f
+    val nexusX = EXIT_CX * CELL + 12f
+    val nexusY = EXIT_CY * CELL + 12f
+
+    private val hpMul: Float
+        get() = if (diff == Diff.HARD) 1.35f else 1f
+    private val bountyMul: Float
+        get() = if (diff == Diff.HARD) 0.85f else 1f
+
+    // ------------------------------------------------------------ peintures
+
+    private val pBitmap = Paint()
+    private val pFill = Paint()
+    private val pStroke = Paint()
+    private val pText = Paint().apply {
+        color = Color.WHITE; textSize = 14f; isAntiAlias = false
+        typeface = android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD)
+    }
+    private val pSmall = Paint().apply {
+        color = Color.WHITE; textSize = 12f; isAntiAlias = false
+        typeface = android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD)
+    }
+    private val pBig = Paint().apply {
+        color = Color.WHITE; textSize = 26f; isAntiAlias = false
+        typeface = android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD)
+    }
+    private val pHuge = Paint().apply {
+        color = Color.WHITE; textSize = 32f; isAntiAlias = false
+        typeface = android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD)
+    }
+
+    // ------------------------------------------------------------ init
+
+    init {
+        for ((cx, cy) in DECOR_ROCHERS) blockedDecor[cy * COLS + cx] = true
+        for ((cx, cy) in DECOR_ARBRES) blockedDecor[cy * COLS + cx] = true
+        map = buildMap()
+        computeFlow()
+    }
+
+    // ------------------------------------------------------------ cycle de vie
+
+    fun startGame() {
+        enemies.clear(); turrets.clear(); projectiles.clear(); fx.clear()
+        java.util.Arrays.fill(occupied, null)
+        gold = 60
+        lives = if (diff == Diff.HARD) 12 else 20
+        wave = 0; kills = 0; score = 0
+        speedMult = 1
+        buildType = null; selected = null
+        waveActive = false
+        intermission = 6f
+        plan = emptyList(); planIdx = 0
+        shake = 0f
+        computeFlow()
+        screen = Screen.PLAYING
+    }
+
+    fun onPauseApp() {
+        if (screen == Screen.PLAYING) screen = Screen.PAUSED
+    }
+
+    fun update(dtRaw: Float) {
+        if (screen != Screen.PLAYING) return
+        val dt = dtRaw.coerceIn(0.001f, 0.05f)
+        repeat(speedMult) { step(dt) }
+    }
+
+    private fun step(dt: Float) {
+        time += dt
+        msgT = max(0f, msgT - dt)
+        shake = max(0f, shake - dt * 2f)
+
+        if (waveActive) {
+            planClock += dt
+            while (planIdx < plan.size && plan[planIdx].t <= planClock) {
+                spawnEnemy(plan[planIdx].type)
+                planIdx++
+            }
+            if (planIdx >= plan.size && enemies.isEmpty()) endWave()
+        } else {
+            intermission -= dt
+            if (intermission <= 0f) startWave()
+        }
+
+        updateEnemies(dt)
+        updateTurrets(dt)
+        updateProjectiles(dt)
+        updateFx(dt)
+
+        enemies.removeAll { it.dead }
+        projectiles.removeAll { !it.alive }
+        fx.removeAll { it.life <= 0f }
+    }
+
+    // ------------------------------------------------------------ vagues
+
+    private fun hpScaleFor(w: Int) = 1f + 0.12f * (w - 1) + 0.005f * (w - 1) * (w - 1)
+    private fun champScaleFor(w: Int) = 1f + 0.10f * (w - 1)
+
+    private fun championFor(w: Int): EType {
+        val champs = listOf(EType.MINOTAURE, EType.MOMIE, EType.PYROMANCIENNE, EType.MAITRELAME, EType.MAGERUNES, EType.VALKYRIE)
+        return champs[((w / 10) - 1).mod(champs.size)]
+    }
+
+    private fun buildPlan(w: Int): List<SpawnEvent> {
+        val list = ArrayList<SpawnEvent>()
+        var t = 0.4f
+        val melee = minOf(8 + w, 26)
+        repeat(melee) { list += SpawnEvent(t, EType.MELEE); t += 0.75f }
+        if (w >= 3) {
+            t += 1.2f
+            val c = minOf((w - 1) / 2, 14)
+            repeat(c) { list += SpawnEvent(t, EType.CASTER); t += 0.8f }
+        }
+        if (w >= 5 && w % 4 == 1) {
+            t += 1.2f
+            val d = minOf(2 + w / 5, 10)
+            repeat(d) { list += SpawnEvent(t, EType.DRAGON); t += 1.1f }
+        }
+        if (w >= 7 && w % 3 == 0) {
+            t += 1.2f
+            val s = minOf(2 + w / 6, 8)
+            repeat(s) { list += SpawnEvent(t, EType.SUPER); t += 1.3f }
+        }
+        if (w % 10 == 0) {
+            t += 1.5f
+            val escort = 6
+            repeat(escort) { list += SpawnEvent(t, EType.MELEE); t += 0.6f }
+            val c = if (w >= 45) 3 else if (w >= 30) 2 else 1
+            val boss = championFor(w)
+            repeat(c) { list += SpawnEvent(t, boss); t += 2.2f }
+        }
+        return list
+    }
+
+    private fun startWave() {
+        wave++
+        plan = buildPlan(wave)
+        planIdx = 0
+        planClock = 0f
+        waveActive = true
+        Sfx.play("horn", 0.8f)
+    }
+
+    private fun endWave() {
+        waveActive = false
+        if (mode == Mode.WAVES50 && wave >= 50) {
+            screen = Screen.VICTORY
+            Sfx.play("win")
+            return
+        }
+        val bonus = 15 + wave * 2
+        gold += bonus
+        score += wave * 100
+        fx += Fx(2, nexusX, nexusY - 20f, 1.2f, text = "Vague terminee! +$bonus or", color = Color.YELLOW)
+        intermission = 14f
+    }
+
+    fun callWaveEarly() {
+        if (waveActive || screen != Screen.PLAYING) return
+        val bonus = (intermission * 2f).toInt()
+        if (bonus > 0) {
+            gold += bonus
+            fx += Fx(2, spawnX, spawnY - 16f, 1f, text = "+$bonus or", color = Color.YELLOW)
+        }
+        intermission = 0.01f
+    }
+
+    private fun spawnEnemy(type: EType) {
+        val scale = if (type.bounty >= 80) champScaleFor(wave) else hpScaleFor(wave)
+        val hp = (type.hp * scale * hpMul).toInt().coerceAtLeast(1)
+        val jx = (Random.nextFloat() - 0.5f) * 10f
+        val jy = (Random.nextFloat() - 0.5f) * 10f
+        enemies += Enemy(type, spawnX + jx, spawnY + jy, hp)
+    }
+
+    // ------------------------------------------------------------ pathfinding
+
+    private fun passable(idx: Int, tempBlocked: Int): Boolean =
+        idx != tempBlocked && !blockedDecor[idx] && occupied[idx] == null
+
+    private fun bfs(dest: IntArray, tempBlocked: Int) {
+        java.util.Arrays.fill(dest, INF)
+        val exitIdx = EXIT_CY * COLS + EXIT_CX
+        if (!passable(exitIdx, tempBlocked)) return
+        dest[exitIdx] = 0
+        val q = ArrayDeque<Int>()
+        q.add(exitIdx)
+        while (q.isNotEmpty()) {
+            val c = q.removeFirst()
+            val cx = c % COLS
+            val cy = c / COLS
+            val d = dest[c] + 1
+            for (dir in 0..3) {
+                val nx = cx + DX[dir]
+                val ny = cy + DY[dir]
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue
+                val n = ny * COLS + nx
+                if (dest[n] != INF) continue
+                if (!passable(n, tempBlocked)) continue
+                dest[n] = d
+                q.add(n)
+            }
+        }
+    }
+
+    private fun computeFlow() = bfs(flow, -1)
+
+    private fun pathExistsWith(tempBlocked: Int): Boolean {
+        bfs(bfsTmp, tempBlocked)
+        return bfsTmp[SPAWN_CY * COLS + SPAWN_CX] < INF
+    }
+
+    // ------------------------------------------------------------ construction
+
+    fun canBuild(cx: Int, cy: Int): Boolean {
+        if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false
+        if ((cx == SPAWN_CX && cy == SPAWN_CY) || (cx == EXIT_CX && cy == EXIT_CY)) return false
+        val idx = cy * COLS + cx
+        if (blockedDecor[idx] || occupied[idx] != null) return false
+        return pathExistsWith(idx)
+    }
+
+    fun tryBuild(cx: Int, cy: Int, verbose: Boolean): Boolean {
+        val bt = buildType ?: return false
+        if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false
+        val idx = cy * COLS + cx
+        if (occupied[idx] != null) return false
+        if (!canBuild(cx, cy)) {
+            if (verbose) {
+                showMsg("Impossible ici (bloquerait le chemin)", Color.RED)
+                Sfx.play("error")
+            }
+            return false
+        }
+        if (gold < bt.cost) {
+            if (verbose) {
+                showMsg("Pas assez d'or", Color.RED)
+                Sfx.play("error")
+            }
+            return false
+        }
+        gold -= bt.cost
+        val t = Turret(bt, cx, cy)
+        occupied[idx] = t
+        turrets += t
+        computeFlow()
+        Sfx.play("build", 0.9f)
+        selected = t
+        return true
+    }
+
+    private fun upgradeSelected() {
+        val t = selected ?: return
+        if (t.level >= 3) {
+            showMsg("Niveau maximum atteint", Color.WHITE)
+            return
+        }
+        val c = t.upgradeCost()
+        if (gold < c) {
+            showMsg("Pas assez d'or", Color.RED)
+            Sfx.play("error")
+            return
+        }
+        gold -= c
+        t.invested += c
+        t.level++
+        Sfx.play("build", 0.9f)
+    }
+
+    private fun sellSelected() {
+        val t = selected ?: return
+        gold += t.sellValue()
+        occupied[t.cy * COLS + t.cx] = null
+        turrets.remove(t)
+        selected = null
+        computeFlow()
+        Sfx.play("sell")
+    }
+
+    // ------------------------------------------------------------ combat
+
+    private fun poisonOf(t: Turret) = when (t.level) { 1 -> 6f; 2 -> 10f; else -> 16f }
+    private fun splashOf(t: Turret) = when (t.level) { 1 -> 48f; 2 -> 52f; else -> 58f }
+    private fun chainOf(t: Turret) = when (t.level) { 1 -> 3; 2 -> 4; else -> 5 }
+
+    private fun damage(e: Enemy, amount: Float, dot: Boolean) {
+        if (e.dead) return
+        val dmg = if (dot) amount else (amount - e.type.armor).coerceAtLeast(1f)
+        e.hp -= dmg
+        if (!dot) {
+            e.flash = 0.12f
+            Sfx.play("hit", 0.35f)
+        }
+        if (e.hp <= 0) {
+            e.dead = true
+            kills++
+            val b = (e.type.bounty * bountyMul).toInt().coerceAtLeast(1)
+            gold += b
+            score += b * 3
+            fx += Fx(2, e.x, e.y - 12f, 0.8f, text = "+$b", color = Color.YELLOW)
+            Sfx.play("coin", 0.6f)
+        }
+    }
+
+    private fun leak(e: Enemy) {
+        e.dead = true
+        lives -= e.type.leak
+        shake = 0.6f
+        Sfx.play("leak", 0.9f)
+        fx += Fx(1, nexusX, nexusY, 0.4f, color = Color.RED, r = 26f)
+        if (lives <= 0) {
+            lives = 0
+            screen = Screen.GAMEOVER
+            Sfx.play("lose")
+        }
+    }
+
+    private fun fire(t: Turret, target: Enemy) {
+        when (t.type) {
+            TType.BASTION -> {
+                projectiles += Projectile(t.x, t.y - 6f, 0, t.dmg, 0f, 0f, 0f, target, 300f)
+                Sfx.play("shoot", 0.5f)
+            }
+            TType.VENIN -> {
+                projectiles += Projectile(t.x, t.y - 6f, 1, t.dmg, 0f, poisonOf(t), 0f, target, 240f)
+                Sfx.play("shoot", 0.35f)
+            }
+            TType.MORTIER -> {
+                projectiles += Projectile(t.x, t.y - 6f, 2, t.dmg, splashOf(t), 0f, 1.2f, target, 190f)
+                Sfx.play("mortar", 0.6f)
+            }
+            TType.ORAGE -> {
+                var cur: Enemy? = target
+                var dmg = t.dmg
+                val hit = ArrayList<Enemy>()
+                val pts = ArrayList<Float>()
+                pts.add(t.x); pts.add(t.y - 6f)
+                var lastX = t.x; var lastY = t.y - 6f
+                while (cur != null && hit.size < chainOf(t)) {
+                    val e = cur
+                    damage(e, dmg, false)
+                    hit.add(e)
+                    pts.add(e.x); pts.add(e.y)
+                    lastX = e.x; lastY = e.y
+                    dmg *= 0.72f
+                    var next: Enemy? = null
+                    var best = 75f
+                    for (o in enemies) {
+                        if (o.dead || hit.contains(o)) continue
+                        val d = hypot(o.x - lastX, o.y - lastY)
+                        if (d < best) { best = d; next = o }
+                    }
+                    cur = next
+                }
+                fx += Fx(3, 0f, 0f, 0.13f, color = Color.CYAN, points = pts.toFloatArray())
+                Sfx.play("zap", 0.55f)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ mises a jour
+
+    private fun updateEnemies(dt: Float) {
+        for (e in enemies) {
+            if (e.dead) continue
+            e.flash = max(0f, e.flash - dt)
+            e.anim += dt
+            if (e.poisonT > 0f) {
+                e.poisonT -= dt
+                damage(e, e.poisonDps * dt, true)
+                if (e.dead) continue
+            }
+            val slow = if (e.slowT > 0f) { e.slowT -= dt; 0.7f } else 1f
+            val sp = e.type.spd * slow
+            val dNexus = hypot(nexusX - e.x, nexusY - e.y)
+            e.metric = dNexus
+            if (dNexus < 14f) { leak(e); continue }
+            if (e.type.flying) {
+                val dx = (nexusX - e.x) / dNexus
+                val dy = (nexusY - e.y) / dNexus
+                val wobA = sin(e.anim * 3f + e.wob) * 16f
+                e.x += (dx * sp - dy * wobA) * dt
+                e.y += (dy * sp + dx * wobA) * dt
+            } else {
+                moveGround(e, sp, dt)
+            }
+        }
+    }
+
+    private fun moveGround(e: Enemy, sp: Float, dt: Float) {
+        val cx = (e.x / CELL).toInt().coerceIn(0, COLS - 1)
+        val cy = (e.y / CELL).toInt().coerceIn(0, ROWS - 1)
+        var tcx: Int
+        var tcy: Int
+        if (e.targetCell < 0) {
+            val next = pickNextCell(cx, cy)
+            if (next < 0) return
+            e.targetCell = next
+        }
+        tcx = e.targetCell % COLS
+        tcy = e.targetCell / COLS
+        if (abs(tcx * CELL + 12f - e.x) < 2f && abs(tcy * CELL + 12f - e.y) < 2f) {
+            val next = pickNextCell(cx, cy)
+            if (next < 0) return
+            e.targetCell = next
+            tcx = next % COLS
+            tcy = next / COLS
+        }
+        val tx = tcx * CELL + 12f
+        val ty = tcy * CELL + 12f
+        val dx = tx - e.x
+        val dy = ty - e.y
+        val d = hypot(dx, dy)
+        if (d < 0.001f) return
+        e.x += dx / d * sp * dt
+        e.y += dy / d * sp * dt
+    }
+
+    private fun pickNextCell(cx: Int, cy: Int): Int {
+        val curDist = flow[cy * COLS + cx]
+        var best = INF
+        var bestIdx = -1
+        for (dy in -1..1) {
+            for (dx in -1..1) {
+                if (dx == 0 && dy == 0) continue
+                val nx = cx + dx
+                val ny = cy + dy
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue
+                val n = ny * COLS + nx
+                if (!passable(n, -1)) continue
+                val f = flow[n]
+                if (f >= INF) continue
+                if (dx != 0 && dy != 0) {
+                    val ortho1 = cy * COLS + nx
+                    val ortho2 = ny * COLS + cx
+                    if (!passable(ortho1, -1) || !passable(ortho2, -1)) continue
+                    if (curDist < INF && f >= curDist) continue
+                }
+                if (f < best) {
+                    best = f
+                    bestIdx = n
+                }
+            }
+        }
+        return bestIdx
+    }
+
+    private fun updateTurrets(dt: Float) {
+        for (t in turrets) {
+            t.cd -= dt
+            val range2 = t.range * t.range
+            var target: Enemy? = null
+            var best = Float.MAX_VALUE
+            for (e in enemies) {
+                if (e.dead) continue
+                val dx = e.x - t.x
+                val dy = e.y - t.y
+                val d2 = dx * dx + dy * dy
+                if (d2 <= range2 && e.metric < best) {
+                    best = e.metric
+                    target = e
+                }
+            }
+            if (target != null) {
+                val want = atan2(target.y - t.y, target.x - t.x)
+                t.angle = lerpAngle(t.angle, want, minOf(1f, dt * 12f))
+                if (t.cd <= 0f) {
+                    fire(t, target)
+                    t.cd = 1f / t.rate
+                }
+            } else if (t.cd < 0f) {
+                t.cd = 0f
+            }
+        }
+    }
+
+    private fun updateProjectiles(dt: Float) {
+        for (p in projectiles) {
+            if (!p.alive) continue
+            val tgt = p.target
+            if (tgt != null && !tgt.dead) {
+                p.tx = tgt.x
+                p.ty = tgt.y
+            }
+            val dx = p.tx - p.x
+            val dy = p.ty - p.y
+            val d = hypot(dx, dy)
+            if (d < 9f) {
+                p.alive = false
+                if (p.splash > 0f) {
+                    fx += Fx(1, p.tx, p.ty, 0.25f, color = Color.WHITE, r = p.splash)
+                    Sfx.play("mortar", 0.7f)
+                    val s2 = p.splash * p.splash
+                    for (e in enemies) {
+                        if (e.dead) continue
+                        val ex = e.x - p.tx
+                        val ey = e.y - p.ty
+                        if (ex * ex + ey * ey <= s2) {
+                            damage(e, p.dmg, false)
+                            if (!e.dead) e.slowT = p.slow
+                        }
+                    }
+                } else {
+                    if (tgt != null && !tgt.dead) {
+                        damage(tgt, p.dmg, false)
+                        if (p.poison > 0f && !tgt.dead) {
+                            tgt.poisonDps = max(tgt.poisonDps, p.poison)
+                            tgt.poisonT = 3f
+                        }
+                    }
+                }
+            } else {
+                val step = p.speed * dt
+                p.x += dx / d * step
+                p.y += dy / d * step
+            }
+        }
+    }
+
+    private fun updateFx(dt: Float) {
+        for (f in fx) {
+            f.life -= dt
+            if (f.kind == 2) f.y -= 24f * dt
+        }
+    }
+
+    private fun lerpAngle(a: Float, b: Float, t: Float): Float {
+        val twoPi = (Math.PI * 2).toFloat()
+        var d = b - a
+        while (d > Math.PI) d -= twoPi
+        while (d < -Math.PI) d += twoPi
+        return a + d * t
+    }
+
+    private fun showMsg(text: String, color: Int) {
+        msg = text
+        msgColor = color
+        msgT = 2f
+    }
+
+    // ------------------------------------------------------------ entrees
+
+    fun touchDown(x: Float, y: Float) {
+        for ((id, r) in buttons) {
+            if (r.contains(x, y)) {
+                if (id != "shop0" && id != "shop1" && id != "shop2" && id != "shop3") Sfx.play("click", 0.7f)
+                onButton(id)
+                return
+            }
+        }
+        if (screen != Screen.PLAYING) return
+        if (y < MAP_H) {
+            val cx = (x / CELL).toInt()
+            val cy = (y / CELL).toInt()
+            val idx = cy * COLS + cx
+            if (idx in occupied.indices) {
+                val t = occupied[idx]
+                if (t != null) {
+                    selected = t
+                    buildType = null
+                } else if (buildType != null) {
+                    tryBuild(cx, cy, true)
+                } else {
+                    selected = null
+                }
+            }
+        }
+    }
+
+    fun touchMove(x: Float, y: Float) {
+        if (screen != Screen.PLAYING) return
+        if (buildType == null) return
+        if (y >= MAP_H) return
+        for ((_, r) in buttons) if (r.contains(x, y)) return
+        val cx = (x / CELL).toInt()
+        val cy = (y / CELL).toInt()
+        tryBuild(cx, cy, false)
+    }
+
+    private fun onButton(id: String) {
+        when (id) {
+            "mode50" -> mode = Mode.WAVES50
+            "modeEnd" -> mode = Mode.ENDLESS
+            "diffN" -> diff = Diff.NORMAL
+            "diffH" -> diff = Diff.HARD
+            "start" -> startGame()
+            "speed" -> speedMult = if (speedMult == 1) 2 else 1
+            "pause" -> if (screen == Screen.PLAYING) screen = Screen.PAUSED
+            "mute" -> Sfx.muted = !Sfx.muted
+            "next" -> callWaveEarly()
+            "upgrade" -> upgradeSelected()
+            "sell" -> sellSelected()
+            "cancel" -> buildType = null
+            "resume" -> screen = Screen.PLAYING
+            "restart" -> startGame()
+            "menu" -> screen = Screen.TITLE
+            "shop0" -> toggleShop(TType.BASTION)
+            "shop1" -> toggleShop(TType.VENIN)
+            "shop2" -> toggleShop(TType.MORTIER)
+            "shop3" -> toggleShop(TType.ORAGE)
+        }
+    }
+
+    private fun toggleShop(t: TType) {
+        if (buildType == t) buildType = null
+        else {
+            buildType = t
+            selected = null
+            Sfx.play("click", 0.7f)
+        }
+    }
+
+    // ------------------------------------------------------------ rendu
+
+    fun render(c: Canvas) {
+        val b = HashMap<String, RectF>()
+        buttons = b
+        when (screen) {
+            Screen.TITLE -> renderTitle(c, b)
+            else -> {
+                c.save()
+                if (shake > 0f) {
+                    val s = shake * 6f
+                    c.translate((Random.nextFloat() - 0.5f) * s, (Random.nextFloat() - 0.5f) * s)
+                }
+                c.drawBitmap(map, 0f, 0f, pBitmap)
+                drawSpawnNexus(c)
+                drawTurrets(c)
+                drawEnemies(c)
+                drawProjectiles(c)
+                drawSelection(c)
+                drawFx(c)
+                c.restore()
+                drawHud(c, b)
+                if (screen == Screen.PAUSED) renderPause(c, b)
+                if (screen == Screen.GAMEOVER) renderEnd(c, b, false)
+                if (screen == Screen.VICTORY) renderEnd(c, b, true)
+            }
+        }
+    }
+
+    private fun buildMap(): Bitmap {
+        val bmp = Bitmap.createBitmap(VW, MAP_H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val rnd = Random(1337)
+        pFill.style = Paint.Style.FILL
+        for (cy in 0 until ROWS) {
+            for (cx in 0 until COLS) {
+                pFill.color = if ((cx + cy) % 2 == 0) 0xFF36552D.toInt() else 0xFF314E29.toInt()
+                val x = cx * CELL.toFloat()
+                val y = cy * CELL.toFloat()
+                c.drawRect(x, y, x + CELL, y + CELL, pFill)
+            }
+        }
+        repeat(500) {
+            val x = rnd.nextInt(VW - 2)
+            val y = rnd.nextInt(MAP_H - 2)
+            pFill.color = if (rnd.nextBoolean()) 0xFF2C4626.toInt() else 0xFF3D5C33.toInt()
+            c.drawRect(x.toFloat(), y.toFloat(), x + 2f, y + 2f, pFill)
+        }
+        repeat(170) {
+            val x = rnd.nextInt(VW - 6)
+            val y = rnd.nextInt(MAP_H - 4)
+            pFill.color = 0xFF4A7038.toInt()
+            c.drawRect(x.toFloat(), y.toFloat(), x + 3f, y + 1f, pFill)
+        }
+        repeat(40) {
+            val x = rnd.nextInt(VW - 2)
+            val y = rnd.nextInt(MAP_H - 2)
+            pFill.color = if (rnd.nextBoolean()) 0xFFF4C542.toInt() else 0xFFE86FA8.toInt()
+            c.drawRect(x.toFloat(), y.toFloat(), x + 1f, y + 1f, pFill)
+        }
+        pFill.color = 0xFF1E3018.toInt()
+        c.drawRect(0f, 0f, VW.toFloat(), 4f, pFill)
+        c.drawRect(0f, MAP_H - 4f, VW.toFloat(), MAP_H.toFloat(), pFill)
+        c.drawRect(0f, 0f, 4f, MAP_H.toFloat(), pFill)
+        c.drawRect(VW - 4f, 0f, VW.toFloat(), MAP_H.toFloat(), pFill)
+
+        for ((cx, cy) in DECOR_ROCHERS) c.drawBitmap(PixelArt.get("rocher"), cx * CELL + 4f, cy * CELL + 4f, pBitmap)
+        for ((cx, cy) in DECOR_ARBRES) c.drawBitmap(PixelArt.get("arbre"), cx * CELL + 4f, cy * CELL - 2f, pBitmap)
+
+        val rnd2 = Random(777)
+        val spawnIdx = SPAWN_CY * COLS + SPAWN_CX
+        val exitIdx = EXIT_CY * COLS + EXIT_CX
+        var placed = 0
+        var guard = 0
+        while (placed < 16 && guard < 300) {
+            guard++
+            val cx = rnd2.nextInt(COLS)
+            val cy = rnd2.nextInt(ROWS)
+            val idx = cy * COLS + cx
+            if (blockedDecor[idx] || idx == spawnIdx || idx == exitIdx) continue
+            var near = false
+            for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+                val nx = cx + dx; val ny = cy + dy
+                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue
+                if (blockedDecor[ny * COLS + nx]) near = true
+            }
+            if (near) continue
+            c.drawBitmap(PixelArt.get("buisson"), cx * CELL + 4f, cy * CELL + 4f, pBitmap)
+            placed++
+        }
+        return bmp
+    }
+
+    private fun drawSpawnNexus(c: Canvas) {
+        c.drawBitmap(PixelArt.get("portail"), SPAWN_CX * CELL.toFloat(), SPAWN_CY * CELL.toFloat(), pBitmap)
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 2f
+        pStroke.color = 0x8800AAFF.toInt()
+        c.drawCircle(spawnX, spawnY, 13f + sin(time * 4f) * 3f, pStroke)
+        c.drawBitmap(PixelArt.get("nexus"), EXIT_CX * CELL.toFloat(), EXIT_CY * CELL.toFloat(), pBitmap)
+        pStroke.color = if (lives <= 5) 0x88FF4444.toInt() else 0x884FC3F7.toInt()
+        c.drawCircle(nexusX, nexusY, 13f + sin(time * 4f + 2f) * 3f, pStroke)
+    }
+
+    private fun drawTurrets(c: Canvas) {
+        for (t in turrets) {
+            c.drawBitmap(PixelArt.get(t.type.base), t.cx * CELL + 4f, t.cy * CELL + 4f, pBitmap)
+            c.save()
+            val deg = Math.toDegrees(t.angle.toDouble()).toFloat()
+            c.rotate(deg, t.x, t.y + 2f)
+            c.drawBitmap(PixelArt.get(t.type.head), t.x - 6f, t.y + 2f - 9f, pBitmap)
+            c.restore()
+            if (t.level > 1) {
+                pFill.style = Paint.Style.FILL
+                pFill.color = 0xFFF4C542.toInt()
+                for (i in 0 until t.level - 1) {
+                    c.drawRect(t.cx * CELL + 6f + i * 5f, t.cy * CELL + 20f, t.cx * CELL + 9f + i * 5f, t.cy * CELL + 23f, pFill)
+                }
+            }
+        }
+    }
+
+    private fun drawEnemies(c: Canvas) {
+        for (e in enemies) {
+            if (e.dead) continue
+            val isDragon = e.type == EType.DRAGON
+            val frame = (e.anim / 0.18f).toInt() % 2 == 0
+            val name = when {
+                isDragon && frame -> "dragon1"
+                isDragon -> "dragon2"
+                else -> e.type.sprite
+            }
+            val bmp = PixelArt.get(name)
+            if (e.type.flying) {
+                pFill.style = Paint.Style.FILL
+                pFill.color = 0x3C000000.toInt()
+                c.drawCircle(e.x, e.y + 8f, 6f, pFill)
+            }
+            if (e.flash > 0f) {
+                pFill.style = Paint.Style.FILL
+                pFill.color = 0x80FFFFFF.toInt()
+                c.drawCircle(e.x, e.y, 8f, pFill)
+            }
+            c.drawBitmap(bmp, e.x - bmp.width / 2f, e.y - bmp.height / 2f, pBitmap)
+            if (e.hp < e.hpMax) {
+                val w = if (e.type.bounty >= 80) 20 else 13
+                val frac = (e.hp / e.hpMax).coerceIn(0f, 1f)
+                pFill.style = Paint.Style.FILL
+                pFill.color = 0xFF401010.toInt()
+                c.drawRect(e.x - w / 2f, e.y - 10f, e.x + w / 2f, e.y - 7f, pFill)
+                pFill.color = 0xFF44CC44.toInt()
+                c.drawRect(e.x - w / 2f, e.y - 10f, e.x - w / 2f + w * frac, e.y - 7f, pFill)
+            }
+        }
+    }
+
+    private fun drawProjectiles(c: Canvas) {
+        for (p in projectiles) {
+            val name = when (p.kind) {
+                0 -> "bolt"
+                1 -> "venin"
+                else -> "obus"
+            }
+            val bmp = PixelArt.get(name)
+            c.drawBitmap(bmp, p.x - bmp.width / 2f, p.y - bmp.height / 2f, pBitmap)
+        }
+    }
+
+    private fun drawSelection(c: Canvas) {
+        val t = selected ?: return
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 2f
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0x244FC3F7.toInt()
+        c.drawCircle(t.x, t.y, t.range, pFill)
+        pStroke.color = 0x964FC3F7.toInt()
+        c.drawCircle(t.x, t.y, t.range, pStroke)
+    }
+
+    private fun drawFx(c: Canvas) {
+        for (f in fx) {
+            val frac = (f.life / f.max).coerceIn(0f, 1f)
+            when (f.kind) {
+                0 -> {
+                    pFill.style = Paint.Style.FILL
+                    pFill.color = f.color
+                    c.drawCircle(f.x, f.y, 2f + (1f - frac) * 7f, pFill)
+                }
+                1 -> {
+                    pStroke.style = Paint.Style.STROKE
+                    pStroke.strokeWidth = 3f
+                    pStroke.color = f.color
+                    c.drawCircle(f.x, f.y, f.r * (1.2f - frac), pStroke)
+                    pFill.style = Paint.Style.FILL
+                    pFill.color = (f.color and 0x00FFFFFF) or ((frac * 140).toInt() shl 24)
+                    c.drawCircle(f.x, f.y, f.r * (1.2f - frac) * 0.7f, pFill)
+                }
+                2 -> {
+                    pText.color = (f.color and 0x00FFFFFF) or ((frac * 255).toInt() shl 24)
+                    c.drawText(f.text, f.x - pText.measureText(f.text) / 2f, f.y, pText)
+                    pText.color = Color.WHITE
+                }
+                3 -> {
+                    val pts = f.points
+                    if (pts != null && pts.size >= 4) {
+                        pStroke.style = Paint.Style.STROKE
+                        pStroke.strokeWidth = 3f
+                        pStroke.color = (f.color and 0x00FFFFFF) or ((frac * 200).toInt() shl 24)
+                        var i = 0
+                        while (i + 3 < pts.size) {
+                            c.drawLine(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pStroke)
+                            i += 2
+                        }
+                        pStroke.strokeWidth = 1f
+                        pStroke.color = Color.WHITE
+                        i = 0
+                        while (i + 3 < pts.size) {
+                            c.drawLine(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pStroke)
+                            i += 2
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun panel(c: Canvas, l: Float, t: Float, r: Float, b: Float) {
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0xE6121A26.toInt()
+        c.drawRect(l, t, r, b, pFill)
+        pFill.color = 0xFF4A90D9.toInt()
+        c.drawRect(l, t, r, t + 2f, pFill)
+    }
+
+    private fun drawButton(c: Canvas, b: MutableMap<String, RectF>, id: String, l: Float, t: Float, r: Float, bo: Float, label: String, selectedBtn: Boolean, enabled: Boolean = true) {
+        b[id] = RectF(l, t, r, bo)
+        pFill.style = Paint.Style.FILL
+        pFill.color = when {
+            !enabled -> 0xFF1A2430.toInt()
+            selectedBtn -> 0xFF2E5A78.toInt()
+            else -> 0xFF223042.toInt()
+        }
+        c.drawRect(l, t, r, bo, pFill)
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 2f
+        pStroke.color = when {
+            selectedBtn -> 0xFF4FC3F7.toInt()
+            enabled -> 0xFF5A7898.toInt()
+            else -> 0xFF2A3848.toInt()
+        }
+        c.drawRect(l + 1f, t + 1f, r - 1f, bo - 1f, pStroke)
+        pText.color = if (enabled) Color.WHITE else 0xFF607080.toInt()
+        c.drawText(label, (l + r) / 2f - pText.measureText(label) / 2f, (t + bo) / 2f + 5f, pText)
+        pText.color = Color.WHITE
+    }
+
+    private fun drawHud(c: Canvas, b: MutableMap<String, RectF>) {
+        panel(c, 0f, MAP_H.toFloat(), VW.toFloat(), VH.toFloat())
+
+        // bandeau informations en haut de la carte
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0x73000000.toInt()
+        c.drawRect(0f, 0f, 150f, 52f, pFill)
+        c.drawRect(VW - 150f, 0f, VW.toFloat(), 52f, pFill)
+        c.drawBitmap(PixelArt.get("piece"), 6f, 6f, pBitmap)
+        c.drawText("$gold", 18f, 17f, pText)
+        c.drawBitmap(PixelArt.get("coeur"), 6f, 26f, pBitmap)
+        c.drawText("$lives", 18f, 39f, pText)
+        val waveTxt = if (mode == Mode.WAVES50) "VAGUE $wave/50" else "VAGUE $wave"
+        c.drawText(waveTxt, VW - 6f - pText.measureText(waveTxt), 17f, pText)
+        val scoreTxt = "SCORE $score"
+        c.drawText(scoreTxt, VW - 6f - pText.measureText(scoreTxt), 39f, pText)
+
+        // boutique
+        val types = TType.values()
+        for (i in types.indices) {
+            val t = types[i]
+            val l = 8f + i * 64f
+            val top = MAP_H + 8f
+            val r = l + 56f
+            val bot = top + 64f
+            drawButton(c, b, "shop$i", l, top, r, bot, "", buildType == t, gold >= t.cost || buildType == t)
+            val bmp = PixelArt.get(t.base)
+            c.drawBitmap(bmp, null, RectF(l + 12f, top + 4f, r - 12f, top + 36f), pBitmap)
+            val head = PixelArt.get(t.head)
+            c.drawBitmap(head, null, RectF(l + 22f, top + 8f, r - 22f, top + 30f), pBitmap)
+            pSmall.color = if (gold >= t.cost) 0xFFF4C542.toInt() else 0xFFFF7070.toInt()
+            val costTxt = "${t.cost}or"
+            c.drawText(costTxt, (l + r) / 2f - pSmall.measureText(costTxt) / 2f, bot - 6f, pSmall)
+            pSmall.color = Color.WHITE
+        }
+
+        // vague suivante
+        val nwL = 268f
+        val nwR = 376f
+        val nwT = MAP_H + 8f
+        val nwB = nwT + 64f
+        if (waveActive) {
+            drawButton(c, b, "noop", nwL, nwT, nwR, nwB, "VAGUE", false, false)
+            pSmall.color = 0xFF9AB0C8.toInt()
+            c.drawText("$wave", (nwL + nwR) / 2f - pSmall.measureText("$wave") / 2f, nwT + 46f, pSmall)
+            pSmall.color = Color.WHITE
+        } else {
+            drawButton(c, b, "next", nwL, nwT, nwR, nwB, "VAGUE ${wave + 1}", false)
+            val s = "${intermission.toInt()}s (+${(intermission * 2f).toInt()}or)"
+            pSmall.color = 0xFFF4C542.toInt()
+            c.drawText(s, (nwL + nwR) / 2f - pSmall.measureText(s) / 2f, nwT + 48f, pSmall)
+            pSmall.color = Color.WHITE
+        }
+
+        // vitesse / pause / son
+        drawButton(c, b, "speed", 382f, MAP_H + 8f, 426f, MAP_H + 38f, "x$speedMult", speedMult == 2)
+        drawButton(c, b, "mute", 382f, MAP_H + 44f, 426f, MAP_H + 72f, if (Sfx.muted) "SON-" else "SON+", false)
+        drawButton(c, b, "pause", 430f, MAP_H + 8f, 472f, MAP_H + 72f, "II", false)
+
+        // ligne contextuelle
+        val sel = selected
+        val ct = MAP_H + 76f
+        val cb = MAP_H + 96f
+        val bt = buildType
+        if (bt != null) {
+            pText.color = Color.WHITE
+            c.drawText("${bt.nom}: ${bt.desc} - glissez sur l'herbe", 8f, ct + 14f, pText)
+            drawButton(c, b, "cancel", 380f, ct, 472f, cb, "ANNULER", false)
+        } else if (sel != null) {
+            pText.color = Color.WHITE
+            val info = "${sel.type.nom} Nv.${sel.level}  DGT ${sel.dmg.toInt()}"
+            c.drawText(info, 8f, ct + 14f, pText)
+            if (sel.level < 3) {
+                val cost = sel.upgradeCost()
+                drawButton(c, b, "upgrade", 240f, ct, 352f, cb, "UPGRADE $cost", false, gold >= cost)
+            } else {
+                pSmall.color = 0xFF9AB0C8.toInt()
+                c.drawText("MAX", 280f, ct + 14f, pSmall)
+                pSmall.color = Color.WHITE
+            }
+            drawButton(c, b, "sell", 358f, ct, 472f, cb, "VENDRE ${sel.sellValue()}", false)
+        } else {
+            pSmall.color = 0xFF9AB0C8.toInt()
+            c.drawText("Touchez une tourelle pour l'ameliorer", 8f, ct + 14f, pSmall)
+            c.drawText("Construisez un labyrinthe! Les dragons volent.", 8f, ct + 30f, pSmall)
+            pSmall.color = Color.WHITE
+        }
+
+        if (msgT > 0f) {
+            pText.color = (msgColor and 0x00FFFFFF) or ((minOf(1f, msgT) * 255f).toInt() shl 24)
+            c.drawText(msg, VW / 2f - pText.measureText(msg) / 2f, 92f, pText)
+            pText.color = Color.WHITE
+        }
+    }
+
+    private fun renderTitle(c: Canvas, b: MutableMap<String, RectF>) {
+        c.drawBitmap(map, 0f, 0f, pBitmap)
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0xB0080C14.toInt()
+        c.drawRect(0f, 0f, VW.toFloat(), VH.toFloat(), pFill)
+
+        c.save()
+        c.scale(4f, 4f, VW / 2f, 130f)
+        c.drawBitmap(PixelArt.get("nexus"), VW / 2f - 12f, 130f - 12f, pBitmap)
+        c.restore()
+
+        pHuge.color = 0xFF4FC3F7.toInt()
+        val t1 = "PIXEL RIFT"
+        c.drawText(t1, VW / 2f - pHuge.measureText(t1) / 2f, 220f, pHuge)
+        pHuge.color = 0xFFF4C542.toInt()
+        val t2 = "DEFENCE"
+        c.drawText(t2, VW / 2f - pHuge.measureText(t2) / 2f, 256f, pHuge)
+        pHuge.color = Color.WHITE
+        pSmall.color = 0xFF9AB0C8.toInt()
+        val sub = "Defendez le nexus des vagues ennemies"
+        c.drawText(sub, VW / 2f - pSmall.measureText(sub) / 2f, 282f, pSmall)
+        pSmall.color = Color.WHITE
+
+        drawButton(c, b, "mode50", 90f, 310f, 234f, 356f, "50 VAGUES", mode == Mode.WAVES50)
+        drawButton(c, b, "modeEnd", 246f, 310f, 390f, 356f, "INFINI", mode == Mode.ENDLESS)
+        drawButton(c, b, "diffN", 90f, 366f, 234f, 412f, "NORMAL", diff == Diff.NORMAL)
+        drawButton(c, b, "diffH", 246f, 366f, 390f, 412f, "DIFFICILE", diff == Diff.HARD)
+        drawButton(c, b, "start", 140f, 440f, 340f, 500f, "JOUER", true)
+
+        pSmall.color = 0xFF6E8298.toInt()
+        val credit = "Hommage pixel art a LoL: Turret Defence (2009)"
+        c.drawText(credit, VW / 2f - pSmall.measureText(credit) / 2f, 530f, pSmall)
+        val hint = "Les tourelles bloquent le chemin. Les dragons volent!"
+        c.drawText(hint, VW / 2f - pSmall.measureText(hint) / 2f, 552f, pSmall)
+        pSmall.color = Color.WHITE
+
+        val types = TType.values()
+        for (i in types.indices) {
+            val bmp = PixelArt.get(types[i].base)
+            c.drawBitmap(bmp, null, RectF(120f + i * 64f, 580f, 168f + i * 64f, 628f), pBitmap)
+        }
+    }
+
+    private fun renderPause(c: Canvas, b: MutableMap<String, RectF>) {
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0xA0000000.toInt()
+        c.drawRect(0f, 0f, VW.toFloat(), VH.toFloat(), pFill)
+        pHuge.color = Color.WHITE
+        val t = "PAUSE"
+        c.drawText(t, VW / 2f - pHuge.measureText(t) / 2f, 300f, pHuge)
+        drawButton(c, b, "resume", 140f, 340f, 340f, 390f, "REPRENDRE", true)
+        drawButton(c, b, "restart", 140f, 400f, 340f, 450f, "RECOMMENCER", false)
+        drawButton(c, b, "menu", 140f, 460f, 340f, 510f, "MENU", false)
+    }
+
+    private fun renderEnd(c: Canvas, b: MutableMap<String, RectF>, victory: Boolean) {
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0xC0080C14.toInt()
+        c.drawRect(0f, 0f, VW.toFloat(), VH.toFloat(), pFill)
+        val title = if (victory) "VICTOIRE !" else "NEXUS DETRUIT"
+        pHuge.color = if (victory) 0xFF88E06A.toInt() else 0xFFFF7070.toInt()
+        c.drawText(title, VW / 2f - pHuge.measureText(title) / 2f, 300f, pHuge)
+        pHuge.color = Color.WHITE
+        pText.color = Color.WHITE
+        val l1 = "Vague atteinte : $wave"
+        c.drawText(l1, VW / 2f - pText.measureText(l1) / 2f, 345f, pText)
+        val l2 = "Ennemis vaincus : $kills"
+        c.drawText(l2, VW / 2f - pText.measureText(l2) / 2f, 368f, pText)
+        val l3 = "Score : $score"
+        c.drawText(l3, VW / 2f - pText.measureText(l3) / 2f, 391f, pText)
+        drawButton(c, b, "restart", 140f, 430f, 340f, 485f, "REJOUER", true)
+        drawButton(c, b, "menu", 140f, 495f, 340f, 550f, "MENU", false)
+    }
+}
