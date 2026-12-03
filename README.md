@@ -9,8 +9,9 @@ dans l'esprit de Fieldrunners.
 
 ## Mécaniques (fidèles à l'original)
 
-- **Champ ouvert** : les ennemis vont du portail d'invocation (en haut à gauche)
-  à votre nexus (en bas à droite). Il n'y a **pas de chemin imposé**.
+- **Champ ouvert** : les ennemis vont du portail d'invocation (à gauche)
+  à votre nexus (à droite). Il n'y a **pas de chemin imposé ni d'obstacle** :
+  placez vos tourelles où vous voulez.
 - **Les tourelles bloquent les unités au sol** : placez-les pour construire un
   labyrinthe et allonger le trajet des sbires. Le jeu refuse toute pose qui
   bloquerait totalement le passage.

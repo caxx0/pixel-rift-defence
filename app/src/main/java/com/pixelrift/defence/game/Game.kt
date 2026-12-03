@@ -36,12 +36,6 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
         val DX = intArrayOf(1, -1, 0, 0)
         val DY = intArrayOf(0, 0, 1, -1)
-
-        val DECOR_ROCHERS = listOf(8 to 3, 9 to 3, 9 to 4, 20 to 12, 21 to 12, 27 to 3, 28 to 3)
-        val DECOR_ARBRES = listOf(
-            4 to 12, 5 to 12, 12 to 2, 13 to 2, 17 to 10, 18 to 10, 24 to 7,
-            10 to 6, 28 to 12, 6 to 5, 15 to 13, 22 to 2, 31 to 4, 2 to 2
-        )
     }
 
     enum class Screen { TITLE, PLAYING, PAUSED, GAMEOVER, VICTORY }
@@ -238,8 +232,6 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     // ------------------------------------------------------------ init
 
     init {
-        for ((cx, cy) in DECOR_ROCHERS) blockedDecor[cy * COLS + cx] = true
-        for ((cx, cy) in DECOR_ARBRES) blockedDecor[cy * COLS + cx] = true
         map = buildMap()
         computeFlow()
     }
@@ -888,9 +880,6 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         c.drawRect(VW - 4f, 0f, VW.toFloat(), MAP_H.toFloat(), pFill)
         c.drawRect(COLS * CELL.toFloat(), 0f, VW.toFloat(), MAP_H.toFloat(), pFill)
 
-        for ((cx, cy) in DECOR_ROCHERS) c.drawBitmap(PixelArt.get("rocher"), cx * CELL + 4f, cy * CELL + 4f, pBitmap)
-        for ((cx, cy) in DECOR_ARBRES) c.drawBitmap(PixelArt.get("arbre"), cx * CELL + 4f, cy * CELL - 2f, pBitmap)
-
         val rnd2 = Random(777)
         val spawnIdx = SPAWN_CY * COLS + SPAWN_CX
         val exitIdx = EXIT_CY * COLS + EXIT_CX
@@ -902,13 +891,6 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val cy = rnd2.nextInt(ROWS)
             val idx = cy * COLS + cx
             if (blockedDecor[idx] || idx == spawnIdx || idx == exitIdx) continue
-            var near = false
-            for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
-                val nx = cx + dx; val ny = cy + dy
-                if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue
-                if (blockedDecor[ny * COLS + nx]) near = true
-            }
-            if (near) continue
             c.drawBitmap(PixelArt.get("buisson"), cx * CELL + 4f, cy * CELL + 4f, pBitmap)
             placed++
         }
