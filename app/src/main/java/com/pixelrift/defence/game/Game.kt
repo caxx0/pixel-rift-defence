@@ -481,9 +481,23 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
     // ------------------------------------------------------------ combat
 
-    private fun poisonOf(t: Turret) = when (t.level) { 1 -> 6f; 2 -> 10f; else -> 16f }
-    private fun splashOf(t: Turret) = when (t.level) { 1 -> 48f; 2 -> 52f; else -> 58f }
-    private fun chainOf(t: Turret) = when (t.level) { 1 -> 3; 2 -> 4; else -> 5 }
+    private fun poisonOfLvl(l: Int) = when (l) { 1 -> 6f; 2 -> 10f; else -> 16f }
+    private fun splashOfLvl(l: Int) = when (l) { 1 -> 48f; 2 -> 52f; else -> 58f }
+    private fun chainOfLvl(l: Int) = when (l) { 1 -> 3; 2 -> 4; else -> 5 }
+    private fun poisonOf(t: Turret) = poisonOfLvl(t.level)
+    private fun splashOf(t: Turret) = splashOfLvl(t.level)
+    private fun chainOf(t: Turret) = chainOfLvl(t.level)
+
+    private fun dpsLabel(type: TType, level: Int): String {
+        val dps = type.dmg[level - 1] * type.rate[level - 1]
+        val d = String.format(java.util.Locale.US, "%.1f", dps)
+        return when (type) {
+            TType.BASTION -> "DPS $d"
+            TType.VENIN -> "DPS $d + poison ${poisonOfLvl(level).toInt()}/s"
+            TType.MORTIER -> "DPS $d (zone, ralentit)"
+            TType.ORAGE -> "DPS $d (chainé x${chainOfLvl(level)})"
+        }
+    }
 
     private fun damage(e: Enemy, amount: Float, dot: Boolean) {
         if (e.dead) return
@@ -1126,25 +1140,29 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         if (bt != null) {
             pText.color = Color.WHITE
             c.drawText("${bt.nom}: ${bt.desc}", cx0 + 4f, MAP_H + 30f, pText)
+            pSmall.color = 0xFFF4C542.toInt()
+            c.drawText(dpsLabel(bt, 1), cx0 + 4f, MAP_H + 50f, pSmall)
             pSmall.color = 0xFF9AB0C8.toInt()
-            c.drawText("Glissez sur l'herbe pour construire", cx0 + 4f, MAP_H + 50f, pSmall)
+            c.drawText("Glissez sur l'herbe pour construire", cx0 + 4f, MAP_H + 70f, pSmall)
             pSmall.color = Color.WHITE
             drawButton(c, b, "cancel", 660f, MAP_H + 20f, 796f, MAP_H + 72f, "ANNULER", false)
         } else if (sel != null) {
             pText.color = Color.WHITE
             c.drawText("${sel.type.nom} Nv.${sel.level}", cx0 + 4f, MAP_H + 30f, pText)
+            pSmall.color = 0xFFF4C542.toInt()
+            c.drawText(dpsLabel(sel.type, sel.level), cx0 + 4f, MAP_H + 50f, pSmall)
             pSmall.color = 0xFF9AB0C8.toInt()
-            c.drawText("Degats ${sel.dmg.toInt()}", cx0 + 4f, MAP_H + 50f, pSmall)
+            c.drawText("Vente : ${sel.sellValue()}or", cx0 + 4f, MAP_H + 70f, pSmall)
             pSmall.color = Color.WHITE
             if (sel.level < 3) {
                 val cost = sel.upgradeCost()
-                drawButton(c, b, "upgrade", 560f, MAP_H + 20f, 676f, MAP_H + 72f, "UPGRADE $cost", false, gold >= cost)
+                drawButton(c, b, "upgrade", 620f, MAP_H + 20f, 710f, MAP_H + 72f, "UP $cost", false, gold >= cost)
             } else {
                 pSmall.color = 0xFF9AB0C8.toInt()
-                c.drawText("MAX", 608f, MAP_H + 50f, pSmall)
+                c.drawText("MAX", 650f, MAP_H + 50f, pSmall)
                 pSmall.color = Color.WHITE
             }
-            drawButton(c, b, "sell", 680f, MAP_H + 20f, 796f, MAP_H + 72f, "VENDRE ${sel.sellValue()}", false)
+            drawButton(c, b, "sell", 714f, MAP_H + 20f, 796f, MAP_H + 72f, "VENDRE", false)
         } else {
             pSmall.color = 0xFF9AB0C8.toInt()
             c.drawText("Choisissez une tourelle puis touchez l'herbe.", cx0 + 4f, MAP_H + 30f, pSmall)
