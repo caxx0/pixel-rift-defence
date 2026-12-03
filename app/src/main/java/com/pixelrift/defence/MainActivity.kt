@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import com.pixelrift.defence.game.SaveData
 import com.pixelrift.defence.game.Sfx
 
 class MainActivity : Activity() {
@@ -14,6 +15,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Sfx.init(this)
+        SaveData.init(this)
         view = GameView(this)
         setContentView(view)
         hideSystemBars()

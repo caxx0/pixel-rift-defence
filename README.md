@@ -29,6 +29,10 @@ dans l'esprit de Fieldrunners.
 - **Difficulté** : Normal ou Difficile (PV +35 %, or -15 %, 12 vies).
 - Appel de vague anticipé contre bonus d'or, accélération x2, pause, son.
 
+Le jeu se lance **directement en mode paysage** et le **record** (meilleur
+score + vague atteinte) est sauvegardé sur l'appareil, affiché sur l'écran
+titre et sur les écrans de fin.
+
 ## Contrôles
 
 1. Touchez une tourelle dans la boutique en bas.
