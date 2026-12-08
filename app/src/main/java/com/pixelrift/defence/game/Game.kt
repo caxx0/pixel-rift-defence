@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
@@ -101,12 +102,14 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         var metric = 0f
         var dead = false
         var targetCell = -1
+        var face = 1f
     }
 
     class Turret(val type: TType, val cx: Int, val cy: Int) {
         var level = 1
         var cd = 0f
         var angle = 0f
+        var recoil = 0f
         var invested = type.cost
         val x = cx * CELL + CELL / 2f
         val y = cy * CELL + CELL / 2f
@@ -533,17 +536,20 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     }
 
     private fun fire(t: Turret, target: Enemy) {
+        val mx = t.x + cos(t.angle) * 9f
+        val my = t.y + 3f + sin(t.angle) * 9f
+        t.recoil = 1f
         when (t.type) {
             TType.BASTION -> {
-                projectiles += Projectile(t.x, t.y - 6f, 0, t.dmg, 0f, 0f, 0f, target, 400f)
+                projectiles += Projectile(mx, my, 0, t.dmg, 0f, 0f, 0f, target, 400f)
                 Sfx.play("shoot", 0.5f)
             }
             TType.VENIN -> {
-                projectiles += Projectile(t.x, t.y - 6f, 1, t.dmg, 0f, poisonOf(t), 0f, target, 320f)
+                projectiles += Projectile(mx, my, 1, t.dmg, 0f, poisonOf(t), 0f, target, 320f)
                 Sfx.play("shoot", 0.35f)
             }
             TType.MORTIER -> {
-                projectiles += Projectile(t.x, t.y - 6f, 2, t.dmg, splashOf(t), 0f, 1.2f, target, 250f)
+                projectiles += Projectile(mx, my, 2, t.dmg, splashOf(t), 0f, 1.2f, target, 250f)
                 Sfx.play("mortar", 0.6f)
             }
             TType.ORAGE -> {
@@ -551,8 +557,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 var dmg = t.dmg
                 val hit = ArrayList<Enemy>()
                 val pts = ArrayList<Float>()
-                pts.add(t.x); pts.add(t.y - 6f)
-                var lastX = t.x; var lastY = t.y - 6f
+                pts.add(mx); pts.add(my)
+                var lastX = mx; var lastY = my
                 while (cur != null && hit.size < chainOf(t)) {
                     val e = cur
                     damage(e, dmg, false)
@@ -596,6 +602,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 val dx = (nexusX - e.x) / dNexus
                 val dy = (nexusY - e.y) / dNexus
                 val wobA = sin(e.anim * 3f + e.wob) * 20f
+                if (abs(dx) > 0.1f) e.face = if (dx < 0f) -1f else 1f
                 e.x += (dx * sp - dy * wobA) * dt
                 e.y += (dy * sp + dx * wobA) * dt
             } else {
@@ -629,6 +636,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         val dy = ty - e.y
         val d = hypot(dx, dy)
         if (d < 0.001f) return
+        if (abs(dx) > 0.5f) e.face = if (dx < 0f) -1f else 1f
         e.x += dx / d * sp * dt
         e.y += dy / d * sp * dt
     }
@@ -665,6 +673,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun updateTurrets(dt: Float) {
         for (t in turrets) {
             t.cd -= dt
+            t.recoil = max(0f, t.recoil - dt * 6f)
             val range2 = t.range * t.range
             var target: Enemy? = null
             var best = Float.MAX_VALUE
@@ -934,9 +943,11 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val by = t.cy * CELL.toFloat()
             c.drawBitmap(PixelArt.get(t.type.base), null, RectF(bx, by, bx + CELL, by + CELL), pBitmap)
             c.save()
-            val deg = Math.toDegrees(t.angle.toDouble()).toFloat()
-            c.rotate(deg, t.x, t.y + 3f)
-            c.drawBitmap(PixelArt.get(t.type.head), null, RectF(t.x - 12f, t.y - 15f, t.x + 12f, t.y + 9f), pBitmap)
+            val rec = t.recoil * 3f
+            c.translate(t.x - cos(t.angle) * rec, t.y + 3f - sin(t.angle) * rec)
+            val deg = Math.toDegrees(t.angle.toDouble()).toFloat() + 90f
+            c.rotate(deg)
+            c.drawBitmap(PixelArt.get(t.type.head), null, RectF(-12f, -18f, 12f, 6f), pBitmap)
             c.restore()
             if (t.level > 1) {
                 pFill.style = Paint.Style.FILL
@@ -971,10 +982,19 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 pFill.color = 0x80FFFFFF.toInt()
                 c.drawCircle(e.x, e.y, 11f, pFill)
             }
-            c.drawBitmap(bmp, null, RectF(e.x - w / 2f, e.y - h / 2f, e.x + w / 2f, e.y + h / 2f), pBitmap)
+            val bobA = if (e.type.flying) 3f else if (e.type.bounty >= 80) 1f else 1.5f
+            val spdA = if (e.type.flying) 6f else 10f
+            val bob = sin(e.anim * spdA + e.wob) * bobA
+            val tilt = if (e.type.flying) 0f else sin(e.anim * spdA + e.wob) * 0.09f
+            c.save()
+            c.translate(e.x, e.y + bob)
+            c.scale(if (e.face < 0f) -1f else 1f, 1f)
+            if (tilt != 0f) c.rotate(Math.toDegrees(tilt.toDouble()), 0f, h / 2f)
+            c.drawBitmap(bmp, null, RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), pBitmap)
+            c.restore()
             if (e.hp < e.hpMax) {
                 val bw = if (e.type.bounty >= 80) 30 else 22
-                val top = e.y - h / 2f - 6f
+                val top = e.y + bob - h / 2f - 6f
                 val frac = (e.hp / e.hpMax).coerceIn(0f, 1f)
                 pFill.style = Paint.Style.FILL
                 pFill.color = 0xFF401010.toInt()

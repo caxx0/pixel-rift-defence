@@ -306,7 +306,7 @@ function spawnEnemy(type){
   var scale=(type.bounty>=80)?champScaleFor(G.wave):hpScaleFor(G.wave);
   var hp=Math.max(1,Math.floor(type.hp*scale*hpMul()));
   var jx=(Math.random()-0.5)*12, jy=(Math.random()-0.5)*12;
-  G.enemies.push({type:type,x:G.spawnX+jx,y:G.spawnY+jy,hp:hp,hpMax:hp,poisonDps:0,poisonT:0,slowT:0,flash:0,anim:Math.random()*6,wob:Math.random()*6,metric:0,dead:false,targetCell:-1});
+  G.enemies.push({type:type,x:G.spawnX+jx,y:G.spawnY+jy,hp:hp,hpMax:hp,poisonDps:0,poisonT:0,slowT:0,flash:0,anim:Math.random()*6,wob:Math.random()*6,metric:0,dead:false,targetCell:-1,face:1});
 }
 
 // ---------------------------------------------------------------- pathfinding
@@ -417,17 +417,19 @@ function leak(e){
   }
 }
 function fire(t,target){
+  var mx=t.x+Math.cos(t.angle)*9, my=t.y+3+Math.sin(t.angle)*9;
+  t.recoil=1;
   if(t.type.id==='BASTION'){
-    G.projectiles.push({x:t.x,y:t.y-6,kind:0,dmg:dmgOf(t),splash:0,poison:0,slow:0,target:target,speed:400,alive:true,tx:target.x,ty:target.y});
+    G.projectiles.push({x:mx,y:my,kind:0,dmg:dmgOf(t),splash:0,poison:0,slow:0,target:target,speed:400,alive:true,tx:target.x,ty:target.y});
     Sfx.play('shoot',0.5);
   } else if(t.type.id==='VENIN'){
-    G.projectiles.push({x:t.x,y:t.y-6,kind:1,dmg:dmgOf(t),splash:0,poison:poisonOfLvl(t.level),slow:0,target:target,speed:320,alive:true,tx:target.x,ty:target.y});
+    G.projectiles.push({x:mx,y:my,kind:1,dmg:dmgOf(t),splash:0,poison:poisonOfLvl(t.level),slow:0,target:target,speed:320,alive:true,tx:target.x,ty:target.y});
     Sfx.play('shoot',0.35);
   } else if(t.type.id==='MORTIER'){
-    G.projectiles.push({x:t.x,y:t.y-6,kind:2,dmg:dmgOf(t),splash:splashOfLvl(t.level),poison:0,slow:1.2,target:target,speed:250,alive:true,tx:target.x,ty:target.y});
+    G.projectiles.push({x:mx,y:my,kind:2,dmg:dmgOf(t),splash:splashOfLvl(t.level),poison:0,slow:1.2,target:target,speed:250,alive:true,tx:target.x,ty:target.y});
     Sfx.play('mortar',0.6);
   } else {
-    var cur=target, dmg=dmgOf(t), hit=[], pts=[t.x,t.y-6], lastX=t.x, lastY=t.y-6;
+    var cur=target, dmg=dmgOf(t), hit=[], pts=[mx,my], lastX=mx, lastY=my;
     while(cur!==null&&hit.length<chainOfLvl(t.level)){
       damage(cur,dmg,false);
       hit.push(cur);
@@ -468,6 +470,7 @@ function updateEnemies(dt){
     if(e.type.flying){
       var dx=(G.nexusX-e.x)/dNexus, dy=(G.nexusY-e.y)/dNexus;
       var wobA=Math.sin(e.anim*3+e.wob)*20;
+      if(Math.abs(dx)>0.1) e.face=(dx<0)?-1:1;
       e.x+=(dx*sp-dy*wobA)*dt;
       e.y+=(dy*sp+dx*wobA)*dt;
     } else {
@@ -497,6 +500,7 @@ function moveGround(e,sp,dt){
   var dx=tx-e.x, dy=ty-e.y;
   var d=Math.hypot(dx,dy);
   if(d<0.001) return;
+  if(Math.abs(dx)>0.5) e.face=(dx<0)?-1:1;
   e.x+=dx/d*sp*dt;
   e.y+=dy/d*sp*dt;
 }
@@ -526,6 +530,7 @@ function updateTurrets(dt){
   for(var i=0;i<G.turrets.length;i++){
     var t=G.turrets[i];
     t.cd-=dt;
+    t.recoil=Math.max(0,(t.recoil||0)-dt*6);
     var r2=rangeOf(t)*rangeOf(t);
     var target=null, best=Infinity;
     for(var j=0;j<G.enemies.length;j++){
@@ -712,8 +717,9 @@ function drawTurrets(g){
     var t=G.turrets[i], bx=t.cx*CELL, by=t.cy*CELL;
     g.drawImage(SPR(t.type.base),bx,by,CELL,CELL);
     g.save();
-    g.translate(t.x,t.y+3);
-    g.rotate(t.angle);
+    var rec=(t.recoil||0)*3;
+    g.translate(t.x-Math.cos(t.angle)*rec,t.y+3-Math.sin(t.angle)*rec);
+    g.rotate(t.angle+Math.PI/2);
     g.drawImage(SPR(t.type.head),-12,-18,24,24);
     g.restore();
     if(t.level>1){
@@ -739,10 +745,20 @@ function drawEnemies(g){
       g.fillStyle='rgba(255,255,255,0.5)';
       g.beginPath(); g.arc(e.x,e.y,11,0,7); g.fill();
     }
-    g.drawImage(img,e.x-w/2,e.y-h/2,w,h);
+    var flying=e.type.flying;
+    var bobA=flying?3:(e.type.bounty>=80?1:1.5);
+    var spdA=flying?6:10;
+    var bob=Math.sin(e.anim*spdA+e.wob)*bobA;
+    var tilt=flying?0:Math.sin(e.anim*spdA+e.wob)*0.09;
+    g.save();
+    g.translate(e.x,e.y+bob);
+    g.scale(e.face||1,1);
+    if(tilt!==0) g.rotate(tilt);
+    g.drawImage(img,-w/2,-h/2,w,h);
+    g.restore();
     if(e.hp<e.hpMax){
       var bw=(e.type.bounty>=80)?30:22;
-      var top=e.y-h/2-6;
+      var top=e.y+bob-h/2-6;
       var frac=Math.max(0,Math.min(1,e.hp/e.hpMax));
       g.fillStyle='#401010'; g.fillRect(e.x-bw/2,top,bw,3);
       g.fillStyle='#44CC44'; g.fillRect(e.x-bw/2,top,bw*frac,3);
