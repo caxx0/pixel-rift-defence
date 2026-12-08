@@ -55,6 +55,16 @@ gradle wrapper      # génère gradle/wrapper/gradle-wrapper.jar
 
 L'APK est généré dans `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Jouer dans le navigateur
+
+Une version HTML5 (portage fidèle du jeu Android, un seul fichier) est servie via GitHub Pages :
+
+**https://caxx0.github.io/pixel-rift-defence/**
+
+- Clic + glisser (ou tactile) pour construire, mêmes mécaniques que la version Android.
+- Record sauvegardé par navigateur via `localStorage`.
+- Aucune dépendance : `index.html` s'ouvre aussi directement en local.
+
 ## Structure du code
 
 ```
@@ -67,5 +77,5 @@ app/src/main/java/com/pixelrift/defence/
     └── Sfx.kt               effets sonores synthétisés (PCM + SoundPool)
 ```
 
-Résolution virtuelle 480x800, grille de 20x28 cases (24 px), mise à l'échelle
+Résolution virtuelle 800x480 (paysage), grille de 25x12 cases (32 px), mise à l'échelle
 sans filtrage pour garder le rendu pixel net sur tous les écrans.
