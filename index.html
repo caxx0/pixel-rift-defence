@@ -819,18 +819,16 @@ function drawFx(g){
 }
 function drawHud(g){
   panel(g,0,MAP_H,VW,VH);
-  g.fillStyle='rgba(0,0,0,0.451)';
-  g.fillRect(0,0,150,52);
-  g.fillRect(VW-150,0,150,52);
-  g.drawImage(SPR('piece'),6,6);
   g.font=F.text; g.fillStyle='#FFFFFF';
-  g.fillText(String(G.gold),18,17);
-  g.drawImage(SPR('coeur'),6,26);
-  g.fillText(String(G.lives),18,39);
+  g.drawImage(SPR('piece'),6,10);
+  g.fillText(String(G.gold),16,20);
+  g.drawImage(SPR('coeur'),50,9);
+  g.fillText(String(G.lives),62,20);
   var waveTxt=(G.mode==='W50')?('VAGUE '+G.wave+'/50'):('VAGUE '+G.wave);
-  g.fillText(waveTxt,VW-6-g.measureText(waveTxt).width,17);
   var scoreTxt='SCORE '+G.score;
-  g.fillText(scoreTxt,VW-6-g.measureText(scoreTxt).width,39);
+  var ww=g.measureText(waveTxt).width, sw=g.measureText(scoreTxt).width;
+  g.fillText(waveTxt,VW-6-ww,20);
+  g.fillText(scoreTxt,VW-6-ww-10-sw,20);
   var i;
   for(i=0;i<TTYPE.length;i++){
     var t=TTYPE[i];

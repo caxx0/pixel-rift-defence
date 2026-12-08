@@ -1109,19 +1109,18 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun drawHud(c: Canvas, b: MutableMap<String, RectF>) {
         panel(c, 0f, MAP_H.toFloat(), VW.toFloat(), VH.toFloat())
 
-        // bandeau informations en haut de la carte
-        pFill.style = Paint.Style.FILL
-        pFill.color = 0x73000000.toInt()
-        c.drawRect(0f, 0f, 150f, 52f, pFill)
-        c.drawRect(VW - 150f, 0f, VW.toFloat(), 52f, pFill)
-        c.drawBitmap(PixelArt.get("piece"), 6f, 6f, pBitmap)
-        c.drawText("$gold", 18f, 17f, pText)
-        c.drawBitmap(PixelArt.get("coeur"), 6f, 26f, pBitmap)
-        c.drawText("$lives", 18f, 39f, pText)
+        // bandeau informations en haut de la carte (une seule ligne, sans fond)
+        pText.color = Color.WHITE
+        c.drawBitmap(PixelArt.get("piece"), 6f, 10f, pBitmap)
+        c.drawText("$gold", 16f, 20f, pText)
+        c.drawBitmap(PixelArt.get("coeur"), 50f, 9f, pBitmap)
+        c.drawText("$lives", 62f, 20f, pText)
         val waveTxt = if (mode == Mode.WAVES50) "VAGUE $wave/50" else "VAGUE $wave"
-        c.drawText(waveTxt, VW - 6f - pText.measureText(waveTxt), 17f, pText)
         val scoreTxt = "SCORE $score"
-        c.drawText(scoreTxt, VW - 6f - pText.measureText(scoreTxt), 39f, pText)
+        val waveW = pText.measureText(waveTxt)
+        val scoreW = pText.measureText(scoreTxt)
+        c.drawText(waveTxt, VW - 6f - waveW, 20f, pText)
+        c.drawText(scoreTxt, VW - 6f - waveW - 10f - scoreW, 20f, pText)
 
         // boutique
         val types = TType.values()
