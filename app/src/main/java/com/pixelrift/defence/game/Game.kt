@@ -22,15 +22,15 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     companion object {
         const val VW = 800
         const val VH = 480
-        const val CELL = 24
-        const val COLS = 33
-        const val ROWS = 16
+        const val CELL = 32
+        const val COLS = 25
+        const val ROWS = 12
         const val MAP_H = ROWS * CELL
 
-        const val SPAWN_CX = 2
-        const val SPAWN_CY = 7
-        const val EXIT_CX = 30
-        const val EXIT_CY = 7
+        const val SPAWN_CX = 0
+        const val SPAWN_CY = 5
+        const val EXIT_CX = COLS - 1
+        const val EXIT_CY = 5
 
         const val INF = Int.MAX_VALUE / 4
 
@@ -54,16 +54,16 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         val desc: String
     ) {
         BASTION("Bastion", 10, intArrayOf(15, 30),
-            floatArrayOf(7f, 12f, 20f), floatArrayOf(1.2f, 1.3f, 1.4f), floatArrayOf(84f, 92f, 100f),
+            floatArrayOf(7f, 12f, 20f), floatArrayOf(1.2f, 1.3f, 1.4f), floatArrayOf(112f, 123f, 133f),
             "base1", "head1", "Tir rapide"),
         VENIN("Venin", 20, intArrayOf(30, 60),
-            floatArrayOf(4f, 6f, 9f), floatArrayOf(1.0f, 1.05f, 1.1f), floatArrayOf(84f, 90f, 96f),
+            floatArrayOf(4f, 6f, 9f), floatArrayOf(1.0f, 1.05f, 1.1f), floatArrayOf(112f, 120f, 128f),
             "base2", "head2", "Poison"),
         MORTIER("Mortier", 50, intArrayOf(60, 110),
-            floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(120f, 128f, 136f),
+            floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(160f, 171f, 181f),
             "base3", "head3", "Zone + ralentit"),
         ORAGE("Orage", 100, intArrayOf(120, 220),
-            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(105f, 112f, 120f),
+            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(140f, 149f, 160f),
             "base4", "head4", "Eclair chainé")
     }
 
@@ -108,8 +108,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         var cd = 0f
         var angle = 0f
         var invested = type.cost
-        val x = cx * CELL + 12f
-        val y = cy * CELL + 12f
+        val x = cx * CELL + CELL / 2f
+        val y = cy * CELL + CELL / 2f
         val dmg: Float get() = type.dmg[level - 1]
         val rate: Float get() = type.rate[level - 1]
         val range: Float get() = type.range[level - 1]
@@ -197,10 +197,10 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
     private var map: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 
-    val spawnX = SPAWN_CX * CELL + 12f
-    val spawnY = SPAWN_CY * CELL + 12f
-    val nexusX = EXIT_CX * CELL + 12f
-    val nexusY = EXIT_CY * CELL + 12f
+    val spawnX = SPAWN_CX * CELL + CELL / 2f
+    val spawnY = SPAWN_CY * CELL + CELL / 2f
+    val nexusX = EXIT_CX * CELL + CELL / 2f
+    val nexusY = EXIT_CY * CELL + CELL / 2f
 
     private val hpMul: Float
         get() = if (diff == Diff.HARD) 1.35f else 1f
@@ -370,8 +370,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun spawnEnemy(type: EType) {
         val scale = if (type.bounty >= 80) champScaleFor(wave) else hpScaleFor(wave)
         val hp = (type.hp * scale * hpMul).toInt().coerceAtLeast(1)
-        val jx = (Random.nextFloat() - 0.5f) * 10f
-        val jy = (Random.nextFloat() - 0.5f) * 10f
+        val jx = (Random.nextFloat() - 0.5f) * 12f
+        val jy = (Random.nextFloat() - 0.5f) * 12f
         enemies += Enemy(type, spawnX + jx, spawnY + jy, hp)
     }
 
@@ -482,7 +482,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     // ------------------------------------------------------------ combat
 
     private fun poisonOfLvl(l: Int) = when (l) { 1 -> 6f; 2 -> 10f; else -> 16f }
-    private fun splashOfLvl(l: Int) = when (l) { 1 -> 48f; 2 -> 52f; else -> 58f }
+    private fun splashOfLvl(l: Int) = when (l) { 1 -> 64f; 2 -> 69f; else -> 77f }
     private fun chainOfLvl(l: Int) = when (l) { 1 -> 3; 2 -> 4; else -> 5 }
     private fun poisonOf(t: Turret) = poisonOfLvl(t.level)
     private fun splashOf(t: Turret) = splashOfLvl(t.level)
@@ -523,7 +523,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         lives -= e.type.leak
         shake = 0.6f
         Sfx.play("leak", 0.9f)
-        fx += Fx(1, nexusX, nexusY, 0.4f, color = Color.RED, r = 26f)
+        fx += Fx(1, nexusX, nexusY, 0.4f, color = Color.RED, r = 34f)
         if (lives <= 0) {
             lives = 0
             newRecord = SaveData.submit(score, wave)
@@ -535,15 +535,15 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun fire(t: Turret, target: Enemy) {
         when (t.type) {
             TType.BASTION -> {
-                projectiles += Projectile(t.x, t.y - 6f, 0, t.dmg, 0f, 0f, 0f, target, 300f)
+                projectiles += Projectile(t.x, t.y - 6f, 0, t.dmg, 0f, 0f, 0f, target, 400f)
                 Sfx.play("shoot", 0.5f)
             }
             TType.VENIN -> {
-                projectiles += Projectile(t.x, t.y - 6f, 1, t.dmg, 0f, poisonOf(t), 0f, target, 240f)
+                projectiles += Projectile(t.x, t.y - 6f, 1, t.dmg, 0f, poisonOf(t), 0f, target, 320f)
                 Sfx.play("shoot", 0.35f)
             }
             TType.MORTIER -> {
-                projectiles += Projectile(t.x, t.y - 6f, 2, t.dmg, splashOf(t), 0f, 1.2f, target, 190f)
+                projectiles += Projectile(t.x, t.y - 6f, 2, t.dmg, splashOf(t), 0f, 1.2f, target, 250f)
                 Sfx.play("mortar", 0.6f)
             }
             TType.ORAGE -> {
@@ -561,7 +561,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                     lastX = e.x; lastY = e.y
                     dmg *= 0.72f
                     var next: Enemy? = null
-                    var best = 75f
+                    var best = 100f
                     for (o in enemies) {
                         if (o.dead || hit.contains(o)) continue
                         val d = hypot(o.x - lastX, o.y - lastY)
@@ -591,11 +591,11 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val sp = e.type.spd * slow
             val dNexus = hypot(nexusX - e.x, nexusY - e.y)
             e.metric = dNexus
-            if (dNexus < 14f) { leak(e); continue }
+            if (dNexus < 18f) { leak(e); continue }
             if (e.type.flying) {
                 val dx = (nexusX - e.x) / dNexus
                 val dy = (nexusY - e.y) / dNexus
-                val wobA = sin(e.anim * 3f + e.wob) * 16f
+                val wobA = sin(e.anim * 3f + e.wob) * 20f
                 e.x += (dx * sp - dy * wobA) * dt
                 e.y += (dy * sp + dx * wobA) * dt
             } else {
@@ -616,15 +616,15 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         }
         tcx = e.targetCell % COLS
         tcy = e.targetCell / COLS
-        if (abs(tcx * CELL + 12f - e.x) < 2f && abs(tcy * CELL + 12f - e.y) < 2f) {
+        if (abs(tcx * CELL + CELL / 2f - e.x) < 2f && abs(tcy * CELL + CELL / 2f - e.y) < 2f) {
             val next = pickNextCell(cx, cy)
             if (next < 0) return
             e.targetCell = next
             tcx = next % COLS
             tcy = next / COLS
         }
-        val tx = tcx * CELL + 12f
-        val ty = tcy * CELL + 12f
+        val tx = tcx * CELL + CELL / 2f
+        val ty = tcy * CELL + CELL / 2f
         val dx = tx - e.x
         val dy = ty - e.y
         val d = hypot(dx, dy)
@@ -905,36 +905,44 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val cy = rnd2.nextInt(ROWS)
             val idx = cy * COLS + cx
             if (blockedDecor[idx] || idx == spawnIdx || idx == exitIdx) continue
-            c.drawBitmap(PixelArt.get("buisson"), cx * CELL + 4f, cy * CELL + 4f, pBitmap)
+            val bx = cx * CELL.toFloat()
+            val by = cy * CELL.toFloat()
+            c.drawBitmap(PixelArt.get("buisson"), null, RectF(bx + 4f, by + 4f, bx + 28f, by + 28f), pBitmap)
             placed++
         }
         return bmp
     }
 
     private fun drawSpawnNexus(c: Canvas) {
-        c.drawBitmap(PixelArt.get("portail"), SPAWN_CX * CELL.toFloat(), SPAWN_CY * CELL.toFloat(), pBitmap)
+        val px = SPAWN_CX * CELL.toFloat()
+        val py = SPAWN_CY * CELL.toFloat()
+        c.drawBitmap(PixelArt.get("portail"), null, RectF(px, py, px + CELL, py + CELL), pBitmap)
         pStroke.style = Paint.Style.STROKE
         pStroke.strokeWidth = 2f
         pStroke.color = 0x8800AAFF.toInt()
-        c.drawCircle(spawnX, spawnY, 13f + sin(time * 4f) * 3f, pStroke)
-        c.drawBitmap(PixelArt.get("nexus"), EXIT_CX * CELL.toFloat(), EXIT_CY * CELL.toFloat(), pBitmap)
+        c.drawCircle(spawnX, spawnY, 17f + sin(time * 4f) * 4f, pStroke)
+        val nx = EXIT_CX * CELL.toFloat()
+        val ny = EXIT_CY * CELL.toFloat()
+        c.drawBitmap(PixelArt.get("nexus"), null, RectF(nx, ny, nx + CELL, ny + CELL), pBitmap)
         pStroke.color = if (lives <= 5) 0x88FF4444.toInt() else 0x884FC3F7.toInt()
-        c.drawCircle(nexusX, nexusY, 13f + sin(time * 4f + 2f) * 3f, pStroke)
+        c.drawCircle(nexusX, nexusY, 17f + sin(time * 4f + 2f) * 4f, pStroke)
     }
 
     private fun drawTurrets(c: Canvas) {
         for (t in turrets) {
-            c.drawBitmap(PixelArt.get(t.type.base), t.cx * CELL + 4f, t.cy * CELL + 4f, pBitmap)
+            val bx = t.cx * CELL.toFloat()
+            val by = t.cy * CELL.toFloat()
+            c.drawBitmap(PixelArt.get(t.type.base), null, RectF(bx, by, bx + CELL, by + CELL), pBitmap)
             c.save()
             val deg = Math.toDegrees(t.angle.toDouble()).toFloat()
-            c.rotate(deg, t.x, t.y + 2f)
-            c.drawBitmap(PixelArt.get(t.type.head), t.x - 6f, t.y + 2f - 9f, pBitmap)
+            c.rotate(deg, t.x, t.y + 3f)
+            c.drawBitmap(PixelArt.get(t.type.head), null, RectF(t.x - 12f, t.y - 15f, t.x + 12f, t.y + 9f), pBitmap)
             c.restore()
             if (t.level > 1) {
                 pFill.style = Paint.Style.FILL
                 pFill.color = 0xFFF4C542.toInt()
                 for (i in 0 until t.level - 1) {
-                    c.drawRect(t.cx * CELL + 6f + i * 5f, t.cy * CELL + 20f, t.cx * CELL + 9f + i * 5f, t.cy * CELL + 23f, pFill)
+                    c.drawRect(bx + 10f + i * 6f, by + 27f, bx + 14f + i * 6f, by + 31f, pFill)
                 }
             }
         }
@@ -951,25 +959,28 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 else -> e.type.sprite
             }
             val bmp = PixelArt.get(name)
+            val w = bmp.width * 2f
+            val h = bmp.height * 2f
             if (e.type.flying) {
                 pFill.style = Paint.Style.FILL
                 pFill.color = 0x3C000000.toInt()
-                c.drawCircle(e.x, e.y + 8f, 6f, pFill)
+                c.drawCircle(e.x, e.y + 11f, 8f, pFill)
             }
             if (e.flash > 0f) {
                 pFill.style = Paint.Style.FILL
                 pFill.color = 0x80FFFFFF.toInt()
-                c.drawCircle(e.x, e.y, 8f, pFill)
+                c.drawCircle(e.x, e.y, 11f, pFill)
             }
-            c.drawBitmap(bmp, e.x - bmp.width / 2f, e.y - bmp.height / 2f, pBitmap)
+            c.drawBitmap(bmp, null, RectF(e.x - w / 2f, e.y - h / 2f, e.x + w / 2f, e.y + h / 2f), pBitmap)
             if (e.hp < e.hpMax) {
-                val w = if (e.type.bounty >= 80) 20 else 13
+                val bw = if (e.type.bounty >= 80) 30 else 22
+                val top = e.y - h / 2f - 6f
                 val frac = (e.hp / e.hpMax).coerceIn(0f, 1f)
                 pFill.style = Paint.Style.FILL
                 pFill.color = 0xFF401010.toInt()
-                c.drawRect(e.x - w / 2f, e.y - 10f, e.x + w / 2f, e.y - 7f, pFill)
+                c.drawRect(e.x - bw / 2f, top, e.x + bw / 2f, top + 3f, pFill)
                 pFill.color = 0xFF44CC44.toInt()
-                c.drawRect(e.x - w / 2f, e.y - 10f, e.x - w / 2f + w * frac, e.y - 7f, pFill)
+                c.drawRect(e.x - bw / 2f, top, e.x - bw / 2f + bw * frac, top + 3f, pFill)
             }
         }
     }
@@ -982,7 +993,9 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 else -> "obus"
             }
             val bmp = PixelArt.get(name)
-            c.drawBitmap(bmp, p.x - bmp.width / 2f, p.y - bmp.height / 2f, pBitmap)
+            val w = bmp.width * 2f
+            val h = bmp.height * 2f
+            c.drawBitmap(bmp, null, RectF(p.x - w / 2f, p.y - h / 2f, p.x + w / 2f, p.y + h / 2f), pBitmap)
         }
     }
 
