@@ -854,8 +854,7 @@ function drawHud(g){
     var s=(G.intermission|0)+'s (+'+((G.intermission*2)|0)+'or)';
     g.fillText(s,(nwL+nwR)/2-g.measureText(s).width/2,nwT+66);
   }
-  drawButton(g,'speed',356,MAP_H+4,400,MAP_H+46,'x'+G.speedMult,G.speedMult===2);
-  drawButton(g,'mute',356,MAP_H+50,400,MAP_H+92,Sfx.muted?'SON-':'SON+',false);
+  drawButton(g,'speed',356,MAP_H+4,400,MAP_H+92,'x'+G.speedMult,G.speedMult>1);
   drawButton(g,'pause',404,MAP_H+4,448,MAP_H+92,'II',false);
   var sel=G.selected, bt=G.buildType, cx0=452;
   if(bt){
@@ -865,7 +864,7 @@ function drawHud(g){
     g.fillText(dpsLabel(bt,1),cx0+4,MAP_H+50);
     g.fillStyle='#9AB0C8';
     g.fillText("Glissez sur l'herbe pour construire",cx0+4,MAP_H+70);
-    drawButton(g,'cancel',660,MAP_H+20,796,MAP_H+72,'ANNULER',false);
+    drawButton(g,'cancel',710,MAP_H+22,796,MAP_H+62,'ANNULER',false);
   } else if(sel){
     g.font=F.text; g.fillStyle='#FFFFFF';
     g.fillText(sel.type.nom+' Nv.'+sel.level,cx0+4,MAP_H+30);
@@ -1013,9 +1012,8 @@ function onButton(id){
     case 'diffN': G.diff='N'; break;
     case 'diffH': G.diff='H'; break;
     case 'start': startGame(); break;
-    case 'speed': G.speedMult=(G.speedMult===1)?2:1; break;
+    case 'speed': G.speedMult=(G.speedMult===1)?2:(G.speedMult===2?3:1); break;
     case 'pause': if(G.screen===SCREEN.PLAYING) G.screen=SCREEN.PAUSED; break;
-    case 'mute': Sfx.muted=!Sfx.muted; break;
     case 'next': callWaveEarly(); break;
     case 'upgrade': upgradeSelected(); break;
     case 'sell': sellSelected(); break;

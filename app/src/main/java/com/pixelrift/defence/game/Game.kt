@@ -810,9 +810,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             "diffN" -> diff = Diff.NORMAL
             "diffH" -> diff = Diff.HARD
             "start" -> startGame()
-            "speed" -> speedMult = if (speedMult == 1) 2 else 1
+            "speed" -> speedMult = when (speedMult) { 1 -> 2; 2 -> 3; else -> 1 }
             "pause" -> if (screen == Screen.PLAYING) screen = Screen.PAUSED
-            "mute" -> Sfx.muted = !Sfx.muted
             "next" -> callWaveEarly()
             "upgrade" -> upgradeSelected()
             "sell" -> sellSelected()
@@ -1161,8 +1160,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         }
 
         // vitesse / pause / son
-        drawButton(c, b, "speed", 356f, MAP_H + 4f, 400f, MAP_H + 46f, "x$speedMult", speedMult == 2)
-        drawButton(c, b, "mute", 356f, MAP_H + 50f, 400f, MAP_H + 92f, if (Sfx.muted) "SON-" else "SON+", false)
+        drawButton(c, b, "speed", 356f, MAP_H + 4f, 400f, MAP_H + 92f, "x$speedMult", speedMult > 1)
         drawButton(c, b, "pause", 404f, MAP_H + 4f, 448f, MAP_H + 92f, "II", false)
 
         // ligne contextuelle
@@ -1178,7 +1176,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             pSmall.color = 0xFF9AB0C8.toInt()
             c.drawText("Glissez sur l'herbe pour construire", cx0 + 4f, MAP_H + 70f, pSmall)
             pSmall.color = Color.WHITE
-            drawButton(c, b, "cancel", 660f, MAP_H + 20f, 796f, MAP_H + 72f, "ANNULER", false)
+            drawButton(c, b, "cancel", 710f, MAP_H + 22f, 796f, MAP_H + 62f, "ANNULER", false)
         } else if (sel != null) {
             pText.color = Color.WHITE
             c.drawText("${sel.type.nom} Nv.${sel.level}", cx0 + 4f, MAP_H + 30f, pText)
