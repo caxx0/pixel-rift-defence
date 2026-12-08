@@ -502,6 +502,16 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         }
     }
 
+    private fun dpsLabelShort(type: TType, level: Int): String {
+        val d = String.format(java.util.Locale.US, "%.1f", type.dmg[level - 1] * type.rate[level - 1])
+        return when (type) {
+            TType.VENIN -> "DPS $d (psn ${poisonOfLvl(level).toInt()})"
+            TType.MORTIER -> "DPS $d (zone)"
+            TType.ORAGE -> "DPS $d (x${chainOfLvl(level)})"
+            else -> "DPS $d"
+        }
+    }
+
     private fun damage(e: Enemy, amount: Float, dot: Boolean) {
         if (e.dead) return
         val dmg = if (dot) amount else (amount - e.type.armor).coerceAtLeast(1f)
@@ -1171,41 +1181,51 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         pText.color = Color.WHITE
         c.drawText("II", 776f - pText.measureText("II") / 2f, MAP_H + 53f, pText)
 
-        // ligne contextuelle
-        // panneau contextuel a droite
+        // panneau contextuel a droite (textes centres)
         val sel = selected
         val bt = buildType
-        val cx0 = 452f
+        val cxL = 558f   // centre de la zone texte (panneau construction)
+        val cxS = 514f   // centre de la zone texte (tourelle selectionnee)
+        val cxF = 602f   // centre de la zone libre
         if (bt != null) {
             pText.color = Color.WHITE
-            c.drawText("${bt.nom}: ${bt.desc}", cx0 + 4f, MAP_H + 30f, pText)
+            val d1 = "${bt.nom}: ${bt.desc}"
+            c.drawText(d1, cxL - pText.measureText(d1) / 2f, MAP_H + 30f, pText)
             pSmall.color = 0xFFF4C542.toInt()
-            c.drawText(dpsLabel(bt, 1), cx0 + 4f, MAP_H + 50f, pSmall)
+            val d2 = dpsLabel(bt, 1)
+            c.drawText(d2, cxL - pSmall.measureText(d2) / 2f, MAP_H + 50f, pSmall)
             pSmall.color = 0xFF9AB0C8.toInt()
-            c.drawText("Glissez sur l'herbe pour construire", cx0 + 4f, MAP_H + 70f, pSmall)
+            val d3 = "Glissez pour construire"
+            c.drawText(d3, cxL - pSmall.measureText(d3) / 2f, MAP_H + 70f, pSmall)
             pSmall.color = Color.WHITE
             drawButton(c, b, "cancel", 664f, MAP_H + 22f, 752f, MAP_H + 62f, "ANNULER", false)
         } else if (sel != null) {
             pText.color = Color.WHITE
-            c.drawText("${sel.type.nom} Nv.${sel.level}", cx0 + 4f, MAP_H + 30f, pText)
+            val s1 = "${sel.type.nom} Nv.${sel.level}"
+            c.drawText(s1, cxS - pText.measureText(s1) / 2f, MAP_H + 30f, pText)
             pSmall.color = 0xFFF4C542.toInt()
-            c.drawText(dpsLabel(sel.type, sel.level), cx0 + 4f, MAP_H + 50f, pSmall)
+            val s2 = dpsLabelShort(sel.type, sel.level)
+            c.drawText(s2, cxS - pSmall.measureText(s2) / 2f, MAP_H + 50f, pSmall)
             pSmall.color = 0xFF9AB0C8.toInt()
-            c.drawText("Vente : ${sel.sellValue()}or", cx0 + 4f, MAP_H + 70f, pSmall)
+            val s3 = "Vente : ${sel.sellValue()}or"
+            c.drawText(s3, cxS - pSmall.measureText(s3) / 2f, MAP_H + 70f, pSmall)
             pSmall.color = Color.WHITE
             if (sel.level < 3) {
                 val cost = sel.upgradeCost()
                 drawButton(c, b, "upgrade", 576f, MAP_H + 20f, 664f, MAP_H + 72f, "UP $cost", false, gold >= cost)
             } else {
                 pSmall.color = 0xFF9AB0C8.toInt()
-                c.drawText("MAX", 604f, MAP_H + 50f, pSmall)
+                val mx = "MAX"
+                c.drawText(mx, cxS - pSmall.measureText(mx) / 2f, MAP_H + 50f, pSmall)
                 pSmall.color = Color.WHITE
             }
             drawButton(c, b, "sell", 668f, MAP_H + 20f, 752f, MAP_H + 72f, "VENDRE", false)
         } else {
             pSmall.color = 0xFF9AB0C8.toInt()
-            c.drawText("Choisissez une tourelle puis touchez l'herbe.", cx0 + 4f, MAP_H + 30f, pSmall)
-            c.drawText("Glissez pour construire un labyrinthe!", cx0 + 4f, MAP_H + 50f, pSmall)
+            val h1 = "Choisissez une tourelle"
+            c.drawText(h1, cxF - pSmall.measureText(h1) / 2f, MAP_H + 30f, pSmall)
+            val h2 = "Glissez pour construire un labyrinthe !"
+            c.drawText(h2, cxF - pSmall.measureText(h2) / 2f, MAP_H + 50f, pSmall)
             pSmall.color = Color.WHITE
         }
 

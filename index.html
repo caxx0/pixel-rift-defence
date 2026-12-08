@@ -228,6 +228,13 @@ function dpsLabel(type,level){
   if(type.id==='MORTIER') return 'DPS '+d+' (zone, ralentit)';
   return 'DPS '+d+' (chain\u00e9 x'+chainOfLvl(level)+')';
 }
+function dpsLabelShort(type,level){
+  var d=(type.dmg[level-1]*type.rate[level-1]).toFixed(1);
+  if(type.id==='VENIN') return 'DPS '+d+' (psn '+poisonOfLvl(level)+')';
+  if(type.id==='MORTIER') return 'DPS '+d+' (zone)';
+  if(type.id==='ORAGE') return 'DPS '+d+' (x'+chainOfLvl(level)+')';
+  return 'DPS '+d;
+}
 function showMsg(text,color){ G.msg=text; G.msgColor=color; G.msgT=2; }
 
 function startGame(){
@@ -860,34 +867,43 @@ function drawHud(g){
   g.strokeRect(757,MAP_H+5,38,86);
   g.font=F.text; g.fillStyle='#FFFFFF';
   g.fillText('II',776-g.measureText('II').width/2,MAP_H+53);
-  var sel=G.selected, bt=G.buildType, cx0=452;
+  var sel=G.selected, bt=G.buildType;
+  var cxL=558, cxS=514, cxF=602;
   if(bt){
     g.font=F.text; g.fillStyle='#FFFFFF';
-    g.fillText(bt.nom+': '+bt.desc,cx0+4,MAP_H+30);
+    var d1=bt.nom+': '+bt.desc;
+    g.fillText(d1,cxL-g.measureText(d1).width/2,MAP_H+30);
     g.font=F.small; g.fillStyle='#F4C542';
-    g.fillText(dpsLabel(bt,1),cx0+4,MAP_H+50);
+    var d2=dpsLabel(bt,1);
+    g.fillText(d2,cxL-g.measureText(d2).width/2,MAP_H+50);
     g.fillStyle='#9AB0C8';
-    g.fillText("Glissez sur l'herbe pour construire",cx0+4,MAP_H+70);
+    var d3='Glissez pour construire';
+    g.fillText(d3,cxL-g.measureText(d3).width/2,MAP_H+70);
     drawButton(g,'cancel',664,MAP_H+22,752,MAP_H+62,'ANNULER',false);
   } else if(sel){
     g.font=F.text; g.fillStyle='#FFFFFF';
-    g.fillText(sel.type.nom+' Nv.'+sel.level,cx0+4,MAP_H+30);
+    var s1=sel.type.nom+' Nv.'+sel.level;
+    g.fillText(s1,cxS-g.measureText(s1).width/2,MAP_H+30);
     g.font=F.small; g.fillStyle='#F4C542';
-    g.fillText(dpsLabel(sel.type,sel.level),cx0+4,MAP_H+50);
+    var s2=dpsLabelShort(sel.type,sel.level);
+    g.fillText(s2,cxS-g.measureText(s2).width/2,MAP_H+50);
     g.fillStyle='#9AB0C8';
-    g.fillText('Vente : '+sellValue(sel)+'or',cx0+4,MAP_H+70);
+    var s3='Vente : '+sellValue(sel)+'or';
+    g.fillText(s3,cxS-g.measureText(s3).width/2,MAP_H+70);
     if(sel.level<3){
       var c=upgradeCost(sel);
       drawButton(g,'upgrade',576,MAP_H+20,664,MAP_H+72,'UP '+c,false,G.gold>=c);
     } else {
       g.fillStyle='#9AB0C8';
-      g.fillText('MAX',604,MAP_H+50);
+      g.fillText('MAX',cxS-g.measureText('MAX').width/2,MAP_H+50);
     }
     drawButton(g,'sell',668,MAP_H+20,752,MAP_H+72,'VENDRE',false);
   } else {
     g.font=F.small; g.fillStyle='#9AB0C8';
-    g.fillText("Choisissez une tourelle puis touchez l'herbe.",cx0+4,MAP_H+30);
-    g.fillText('Glissez pour construire un labyrinthe!',cx0+4,MAP_H+50);
+    var h1='Choisissez une tourelle';
+    g.fillText(h1,cxF-g.measureText(h1).width/2,MAP_H+30);
+    var h2='Glissez pour construire un labyrinthe !';
+    g.fillText(h2,cxF-g.measureText(h2).width/2,MAP_H+50);
   }
   if(G.msgT>0){
     g.font=F.text;
