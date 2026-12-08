@@ -1142,10 +1142,10 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
         // bandeau informations en haut de la carte (une seule ligne, sans fond)
         pText.color = Color.WHITE
-        c.drawBitmap(PixelArt.get("piece"), 6f, 10f, pBitmap)
-        c.drawText("$gold", 16f, 20f, pText)
-        c.drawBitmap(PixelArt.get("coeur"), 50f, 9f, pBitmap)
-        c.drawText("$lives", 62f, 20f, pText)
+        c.drawBitmap(PixelArt.get("piece"), null, RectF(6f, 9f, 16f, 19f), pBitmap)
+        c.drawText("$gold", 20f, 20f, pText)
+        c.drawBitmap(PixelArt.get("coeur"), null, RectF(58f, 7f, 72f, 21f), pBitmap)
+        c.drawText("$lives", 76f, 20f, pText)
         val waveTxt = if (mode == Mode.WAVES50) "VAGUE $wave/50" else "VAGUE $wave"
         val scoreTxt = "SCORE $score"
         val waveW = pText.measureText(waveTxt)
