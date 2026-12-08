@@ -1160,7 +1160,16 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
         // vitesse / pause / son
         drawButton(c, b, "speed", 356f, MAP_H + 4f, 400f, MAP_H + 92f, "x$speedMult", speedMult > 1)
-        drawButton(c, b, "pause", 404f, MAP_H + 4f, 448f, MAP_H + 92f, "II", false)
+        b["pause"] = RectF(756f, MAP_H + 4f, 796f, MAP_H + 92f)
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0xFF8E3030.toInt()
+        c.drawRect(756f, MAP_H + 4f, 796f, MAP_H + 92f, pFill)
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 2f
+        pStroke.color = 0xFFC25B5B.toInt()
+        c.drawRect(757f, MAP_H + 5f, 795f, MAP_H + 91f, pStroke)
+        pText.color = Color.WHITE
+        c.drawText("II", 776f - pText.measureText("II") / 2f, MAP_H + 53f, pText)
 
         // ligne contextuelle
         // panneau contextuel a droite
@@ -1175,7 +1184,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             pSmall.color = 0xFF9AB0C8.toInt()
             c.drawText("Glissez sur l'herbe pour construire", cx0 + 4f, MAP_H + 70f, pSmall)
             pSmall.color = Color.WHITE
-            drawButton(c, b, "cancel", 710f, MAP_H + 22f, 796f, MAP_H + 62f, "ANNULER", false)
+            drawButton(c, b, "cancel", 664f, MAP_H + 22f, 752f, MAP_H + 62f, "ANNULER", false)
         } else if (sel != null) {
             pText.color = Color.WHITE
             c.drawText("${sel.type.nom} Nv.${sel.level}", cx0 + 4f, MAP_H + 30f, pText)
@@ -1186,13 +1195,13 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             pSmall.color = Color.WHITE
             if (sel.level < 3) {
                 val cost = sel.upgradeCost()
-                drawButton(c, b, "upgrade", 620f, MAP_H + 20f, 710f, MAP_H + 72f, "UP $cost", false, gold >= cost)
+                drawButton(c, b, "upgrade", 576f, MAP_H + 20f, 664f, MAP_H + 72f, "UP $cost", false, gold >= cost)
             } else {
                 pSmall.color = 0xFF9AB0C8.toInt()
-                c.drawText("MAX", 650f, MAP_H + 50f, pSmall)
+                c.drawText("MAX", 604f, MAP_H + 50f, pSmall)
                 pSmall.color = Color.WHITE
             }
-            drawButton(c, b, "sell", 714f, MAP_H + 20f, 796f, MAP_H + 72f, "VENDRE", false)
+            drawButton(c, b, "sell", 668f, MAP_H + 20f, 752f, MAP_H + 72f, "VENDRE", false)
         } else {
             pSmall.color = 0xFF9AB0C8.toInt()
             c.drawText("Choisissez une tourelle puis touchez l'herbe.", cx0 + 4f, MAP_H + 30f, pSmall)

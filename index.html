@@ -853,7 +853,13 @@ function drawHud(g){
     g.fillText(s,(nwL+nwR)/2-g.measureText(s).width/2,nwT+66);
   }
   drawButton(g,'speed',356,MAP_H+4,400,MAP_H+92,'x'+G.speedMult,G.speedMult>1);
-  drawButton(g,'pause',404,MAP_H+4,448,MAP_H+92,'II',false);
+  G.buttons['pause']=[756,MAP_H+4,796,MAP_H+92];
+  g.fillStyle='#8E3030';
+  g.fillRect(756,MAP_H+4,40,88);
+  g.lineWidth=2; g.strokeStyle='#C25B5B';
+  g.strokeRect(757,MAP_H+5,38,86);
+  g.font=F.text; g.fillStyle='#FFFFFF';
+  g.fillText('II',776-g.measureText('II').width/2,MAP_H+53);
   var sel=G.selected, bt=G.buildType, cx0=452;
   if(bt){
     g.font=F.text; g.fillStyle='#FFFFFF';
@@ -862,7 +868,7 @@ function drawHud(g){
     g.fillText(dpsLabel(bt,1),cx0+4,MAP_H+50);
     g.fillStyle='#9AB0C8';
     g.fillText("Glissez sur l'herbe pour construire",cx0+4,MAP_H+70);
-    drawButton(g,'cancel',710,MAP_H+22,796,MAP_H+62,'ANNULER',false);
+    drawButton(g,'cancel',664,MAP_H+22,752,MAP_H+62,'ANNULER',false);
   } else if(sel){
     g.font=F.text; g.fillStyle='#FFFFFF';
     g.fillText(sel.type.nom+' Nv.'+sel.level,cx0+4,MAP_H+30);
@@ -872,12 +878,12 @@ function drawHud(g){
     g.fillText('Vente : '+sellValue(sel)+'or',cx0+4,MAP_H+70);
     if(sel.level<3){
       var c=upgradeCost(sel);
-      drawButton(g,'upgrade',620,MAP_H+20,710,MAP_H+72,'UP '+c,false,G.gold>=c);
+      drawButton(g,'upgrade',576,MAP_H+20,664,MAP_H+72,'UP '+c,false,G.gold>=c);
     } else {
       g.fillStyle='#9AB0C8';
-      g.fillText('MAX',650,MAP_H+50);
+      g.fillText('MAX',604,MAP_H+50);
     }
-    drawButton(g,'sell',714,MAP_H+20,796,MAP_H+72,'VENDRE',false);
+    drawButton(g,'sell',668,MAP_H+20,752,MAP_H+72,'VENDRE',false);
   } else {
     g.font=F.small; g.fillStyle='#9AB0C8';
     g.fillText("Choisissez une tourelle puis touchez l'herbe.",cx0+4,MAP_H+30);
