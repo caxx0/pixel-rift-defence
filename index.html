@@ -1105,10 +1105,16 @@ function toggleShop(t){
 var canvas=document.getElementById('game');
 var ctx=canvas.getContext('2d');
 ctx.imageSmoothingEnabled=false;
+var RS=1;
 function fit(){
   var s=Math.min(window.innerWidth/VW,window.innerHeight/VH);
   canvas.style.width=(VW*s)+'px';
   canvas.style.height=(VH*s)+'px';
+  var dpr=window.devicePixelRatio||1;
+  canvas.width=Math.max(1,Math.round(VW*s*dpr));
+  canvas.height=Math.max(1,Math.round(VH*s*dpr));
+  RS=canvas.width/VW;
+  ctx.imageSmoothingEnabled=false;
 }
 window.addEventListener('resize',fit);
 fit();
@@ -1151,6 +1157,7 @@ function frame(now){
   var dt=(now-lastT)/1000;
   lastT=now;
   update(dt);
+  ctx.setTransform(RS,0,0,RS,0,0);
   render(ctx);
   requestAnimationFrame(frame);
 }
