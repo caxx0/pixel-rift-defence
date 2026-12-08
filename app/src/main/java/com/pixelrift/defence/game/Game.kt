@@ -231,6 +231,27 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         color = Color.WHITE; textSize = 32f; isAntiAlias = false
         typeface = android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD)
     }
+    // peintures du menu Material Design 3
+    private val pMenuTitle = Paint().apply {
+        color = Color.WHITE; textSize = 34f; isAntiAlias = true
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    }
+    private val pMenuBtn = Paint().apply {
+        color = Color.WHITE; textSize = 15f; isAntiAlias = true
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
+    private val pMenuCta = Paint().apply {
+        color = Color.WHITE; textSize = 17f; isAntiAlias = true
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
+    private val pMenuSub = Paint().apply {
+        color = Color.WHITE; textSize = 14f; isAntiAlias = true
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+    }
+    private val pMenuSmall = Paint().apply {
+        color = Color.WHITE; textSize = 12f; isAntiAlias = true
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+    }
 
     // ------------------------------------------------------------ init
 
@@ -1239,46 +1260,84 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun renderTitle(c: Canvas, b: MutableMap<String, RectF>) {
         c.drawBitmap(map, 0f, 0f, pBitmap)
         pFill.style = Paint.Style.FILL
-        pFill.color = 0xB0080C14.toInt()
+        pFill.color = 0xF5111418.toInt()
         c.drawRect(0f, 0f, VW.toFloat(), VH.toFloat(), pFill)
 
-        c.save()
-        c.scale(3f, 3f, VW / 2f, 84f)
-        c.drawBitmap(PixelArt.get("nexus"), VW / 2f - 12f, 84f - 12f, pBitmap)
-        c.restore()
+        c.drawBitmap(PixelArt.get("nexus"), null, RectF(364f, 26f, 436f, 98f), pBitmap)
 
-        pHuge.color = 0xFF4FC3F7.toInt()
-        val t1 = "PIXEL RIFT"
-        c.drawText(t1, VW / 2f - pHuge.measureText(t1) / 2f, 168f, pHuge)
-        pHuge.color = 0xFFF4C542.toInt()
-        val t2 = "DEFENCE"
-        c.drawText(t2, VW / 2f - pHuge.measureText(t2) / 2f, 202f, pHuge)
-        pHuge.color = Color.WHITE
-        pSmall.color = 0xFF9AB0C8.toInt()
+        pMenuTitle.color = 0xFFAEC6FF.toInt()
+        c.drawText("PIXEL RIFT", VW / 2f - pMenuTitle.measureText("PIXEL RIFT") / 2f, 136f, pMenuTitle)
+        pMenuTitle.color = 0xFFF4C542.toInt()
+        c.drawText("DEFENCE", VW / 2f - pMenuTitle.measureText("DEFENCE") / 2f, 174f, pMenuTitle)
+
+        pMenuSub.color = 0xFFCAC4D0.toInt()
         val sub = "Defendez le nexus des vagues ennemies"
-        c.drawText(sub, VW / 2f - pSmall.measureText(sub) / 2f, 224f, pSmall)
-        pSmall.color = Color.WHITE
-
-        drawButton(c, b, "mode50", 170f, 244f, 340f, 290f, "50 VAGUES", mode == Mode.WAVES50)
-        drawButton(c, b, "modeEnd", 460f, 244f, 630f, 290f, "INFINI", mode == Mode.ENDLESS)
-        drawButton(c, b, "diffN", 170f, 300f, 340f, 346f, "NORMAL", diff == Diff.NORMAL)
-        drawButton(c, b, "diffH", 460f, 300f, 630f, 346f, "DIFFICILE", diff == Diff.HARD)
-        drawButton(c, b, "start", 300f, 362f, 500f, 418f, "JOUER", true)
-
-        pSmall.color = 0xFF6E8298.toInt()
+        c.drawText(sub, VW / 2f - pMenuSub.measureText(sub) / 2f, 206f, pMenuSub)
+        pMenuSmall.color = 0xFF938F99.toInt()
         val hint = "Les tourelles bloquent le chemin. Les dragons volent !"
-        c.drawText(hint, VW / 2f - pSmall.measureText(hint) / 2f, 440f, pSmall)
+        c.drawText(hint, VW / 2f - pMenuSmall.measureText(hint) / 2f, 228f, pMenuSmall)
+
+        segmented(c, b, 220f, 244f, 580f, 288f,
+            listOf(Triple("mode50", "50 VAGUES", Mode.WAVES50), Triple("modeEnd", "INFINI", Mode.ENDLESS)), mode)
+        segmented(c, b, 220f, 300f, 580f, 344f,
+            listOf(Triple("diffN", "NORMAL", Diff.NORMAL), Triple("diffH", "DIFFICILE", Diff.HARD)), diff)
+
+        // bouton principal rempli (filled button M3)
+        b["start"] = RectF(300f, 362f, 500f, 414f)
+        pFill.style = Paint.Style.FILL
+        pFill.color = 0xFFAEC6FF.toInt()
+        c.drawRoundRect(RectF(300f, 362f, 500f, 414f), 26f, 26f, pFill)
+        pMenuCta.color = 0xFF002E6F.toInt()
+        c.drawText("JOUER", VW / 2f - pMenuCta.measureText("JOUER") / 2f, 395f, pMenuCta)
+
+        // puce record (assist chip M3)
         val credit = "Hommage pixel art non-officiel a LoL: Turret Defence (2009)"
         if (SaveData.bestScore > 0) {
-            val rec = "Record : ${SaveData.bestScore} points (vague ${SaveData.bestWave})"
-            pSmall.color = 0xFFF4C542.toInt()
-            c.drawText(rec, VW / 2f - pSmall.measureText(rec) / 2f, 460f, pSmall)
-            pSmall.color = 0xFF6E8298.toInt()
-            c.drawText(credit, VW / 2f - pSmall.measureText(credit) / 2f, 476f, pSmall)
+            pMenuSmall.color = 0xFFD8E2FF.toInt()
+            val rec = "Record : ${SaveData.bestScore} points  ·  vague ${SaveData.bestWave}"
+            val wRec = pMenuSmall.measureText(rec) + 28f
+            pStroke.style = Paint.Style.STROKE
+            pStroke.strokeWidth = 1.5f
+            pStroke.color = 0xFF938F99.toInt()
+            c.drawRoundRect(RectF(VW / 2f - wRec / 2f, 426f, VW / 2f + wRec / 2f, 458f), 16f, 16f, pStroke)
+            c.drawText(rec, VW / 2f - pMenuSmall.measureText(rec) / 2f, 447f, pMenuSmall)
+            pMenuSmall.color = 0xFF6E8298.toInt()
+            c.drawText(credit, VW / 2f - pMenuSmall.measureText(credit) / 2f, 474f, pMenuSmall)
         } else {
-            c.drawText(credit, VW / 2f - pSmall.measureText(credit) / 2f, 460f, pSmall)
+            pMenuSmall.color = 0xFF6E8298.toInt()
+            c.drawText(credit, VW / 2f - pMenuSmall.measureText(credit) / 2f, 460f, pMenuSmall)
         }
-        pSmall.color = Color.WHITE
+        pMenuSmall.color = Color.WHITE
+    }
+
+    private fun <T> segmented(c: Canvas, b: MutableMap<String, RectF>, l: Float, t: Float, r: Float, bo: Float, opts: List<Triple<String, String, T>>, current: T) {
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 1.5f
+        pStroke.color = 0xFF938F99.toInt()
+        c.drawRoundRect(RectF(l, t, r, bo), 22f, 22f, pStroke)
+        val w = (r - l) / opts.size
+        for (i in opts.indices) {
+            val sl = l + i * w
+            val id = opts[i].first
+            val label = opts[i].second
+            val value = opts[i].third
+            b[id] = RectF(sl, t, sl + w, bo)
+            val selectedSeg = value == current
+            if (selectedSeg) {
+                pFill.style = Paint.Style.FILL
+                pFill.color = 0xFF3E4756.toInt()
+                c.drawRoundRect(RectF(sl + 3f, t + 3f, sl + w - 3f, bo - 3f), 19f, 19f, pFill)
+            }
+            if (i > 0) {
+                val prevSel = opts[i - 1].third == current
+                if (!prevSel && !selectedSeg) {
+                    c.drawLine(sl, t + 10f, sl, bo - 10f, pStroke)
+                }
+            }
+            pMenuBtn.color = if (selectedSeg) 0xFFD8E2FF.toInt() else 0xFFCAC4D0.toInt()
+            val lab = if (selectedSeg) "✓ $label" else label
+            c.drawText(lab, sl + w / 2f - pMenuBtn.measureText(lab) / 2f, (t + bo) / 2f + 5f, pMenuBtn)
+        }
     }
 
     private fun renderPause(c: Canvas, b: MutableMap<String, RectF>) {

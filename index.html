@@ -912,31 +912,76 @@ function drawHud(g){
     g.fillText(G.msg,VW/2-mw/2,92);
   }
 }
+// ---- Material Design 3 (theme sombre, tons bleus) ----
+var M3={surface:'rgba(17,20,24,0.96)',primary:'#AEC6FF',onPrimary:'#002E6F',secContainer:'#3E4756',onSecContainer:'#D8E2FF',outline:'#938F99',onSurfaceVar:'#CAC4D0',gold:'#F4C542',credit:'#6E8298'};
+var M3F={title:'700 34px Roboto, "Segoe UI", Arial, sans-serif',btn:'500 15px Roboto, "Segoe UI", Arial, sans-serif',cta:'500 17px Roboto, "Segoe UI", Arial, sans-serif',sub:'400 14px Roboto, "Segoe UI", Arial, sans-serif',small:'400 12px Roboto, "Segoe UI", Arial, sans-serif',chip:'500 12px Roboto, "Segoe UI", Arial, sans-serif'};
+function rrect(g,x,y,w,h,r){
+  g.beginPath();
+  g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r);
+  g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r);
+  g.arcTo(x,y,x+w,y,r);
+  g.closePath();
+}
+function segmented(g,l,t,r,b,opts,current){
+  rrect(g,l,t,r-l,b-t,22);
+  g.strokeStyle=M3.outline; g.lineWidth=1.5; g.stroke();
+  var w=(r-l)/opts.length;
+  g.font=M3F.btn;
+  for(var i=0;i<opts.length;i++){
+    var sl=l+i*w;
+    G.buttons[opts[i][0]]=[sl,t,sl+w,b];
+    var isSel=(current===opts[i][2]);
+    if(isSel){
+      rrect(g,sl+3,t+3,w-6,b-t-6,19);
+      g.fillStyle=M3.secContainer; g.fill();
+    }
+    if(i>0&&!(current===opts[i-1][2])&&!isSel){
+      g.strokeStyle=M3.outline; g.lineWidth=1;
+      g.beginPath(); g.moveTo(sl,t+10); g.lineTo(sl,b-10); g.stroke();
+    }
+    g.font=M3F.btn;
+    g.fillStyle=isSel?M3.onSecContainer:M3.onSurfaceVar;
+    var label=(isSel?'\u2713 ':'')+opts[i][1];
+    g.fillText(label,sl+w/2-g.measureText(label).width/2,(t+b)/2+5);
+  }
+}
 function renderTitle(g){
   g.drawImage(mapCanvas,0,0);
-  g.fillStyle='rgba(8,12,20,0.69)';
+  g.fillStyle=M3.surface;
   g.fillRect(0,0,VW,VH);
-  g.drawImage(SPR('nexus'),364,48,72,72);
-  g.font=F.huge;
-  g.fillStyle='#4FC3F7'; centerText(g,'PIXEL RIFT',168);
-  g.fillStyle='#F4C542'; centerText(g,'DEFENCE',202);
-  g.font=F.small; g.fillStyle='#9AB0C8';
-  centerText(g,'Defendez le nexus des vagues ennemies',224);
-  drawButton(g,'mode50',170,244,340,290,'50 VAGUES',G.mode==='W50');
-  drawButton(g,'modeEnd',460,244,630,290,'INFINI',G.mode==='END');
-  drawButton(g,'diffN',170,300,340,346,'NORMAL',G.diff==='N');
-  drawButton(g,'diffH',460,300,630,346,'DIFFICILE',G.diff==='H');
-  drawButton(g,'start',300,362,500,418,'JOUER',true);
-  g.font=F.small; g.fillStyle='#6E8298';
-  centerText(g,'Les tourelles bloquent le chemin. Les dragons volent !',440);
-  var credit='Hommage pixel art non-officiel a LoL: Turret Defence (2009)';
+  g.drawImage(SPR('nexus'),364,26,72,72);
+  g.font=M3F.title;
+  g.fillStyle=M3.primary; centerText(g,'PIXEL RIFT',136);
+  g.fillStyle=M3.gold; centerText(g,'DEFENCE',174);
+  g.font=M3F.sub; g.fillStyle=M3.onSurfaceVar;
+  centerText(g,'Defendez le nexus des vagues ennemies',206);
+  g.font=M3F.small; g.fillStyle=M3.outline;
+  centerText(g,'Les tourelles bloquent le chemin. Les dragons volent !',228);
+  segmented(g,220,244,580,288,[['mode50','50 VAGUES','W50'],['modeEnd','INFINI','END']],G.mode);
+  segmented(g,220,300,580,344,[['diffN','NORMAL','N'],['diffH','DIFFICILE','H']],G.diff);
+  // bouton principal rempli (filled button M3)
+  G.buttons['start']=[300,362,500,414];
+  rrect(g,300,362,200,52,26);
+  g.fillStyle=M3.primary; g.fill();
+  g.font=M3F.cta; g.fillStyle=M3.onPrimary;
+  var jt='JOUER';
+  g.fillText(jt,400-g.measureText(jt).width/2,395);
+  // puce record (assist chip M3)
+  g.font=M3F.chip;
   if(SaveData.bestScore>0){
-    g.fillStyle='#F4C542';
-    centerText(g,'Record : '+SaveData.bestScore+' points (vague '+SaveData.bestWave+')',460);
-    g.fillStyle='#6E8298';
-    centerText(g,credit,476);
+    var rec='Record : '+SaveData.bestScore+' points  \u00b7  vague '+SaveData.bestWave;
+    var rw=g.measureText(rec).width+28;
+    rrect(g,400-rw/2,426,rw,32,16);
+    g.strokeStyle=M3.outline; g.lineWidth=1; g.stroke();
+    g.fillStyle=M3.onSecContainer;
+    g.fillText(rec,400-g.measureText(rec).width/2,447);
+    g.font=M3F.small; g.fillStyle=M3.credit;
+    centerText(g,'Hommage pixel art non-officiel a LoL: Turret Defence (2009)',474);
   } else {
-    centerText(g,credit,460);
+    g.fillStyle=M3.credit;
+    centerText(g,'Hommage pixel art non-officiel a LoL: Turret Defence (2009)',460);
   }
 }
 function renderPause(g){
