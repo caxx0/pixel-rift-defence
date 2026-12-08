@@ -827,10 +827,10 @@ function drawFx(g){
 function drawHud(g){
   panel(g,0,MAP_H,VW,VH);
   g.font=F.text; g.fillStyle='#FFFFFF';
-  g.drawImage(SPR('piece'),6,9,10,10);
-  g.fillText(String(G.gold),20,20);
-  g.drawImage(SPR('coeur'),58,7,14,14);
-  g.fillText(String(G.lives),76,20);
+  g.drawImage(SPR('piece'),6,4,16,16);
+  g.fillText(String(G.gold),26,20);
+  g.drawImage(SPR('coeur'),64,2,20,20);
+  g.fillText(String(G.lives),88,20);
   var waveTxt=(G.mode==='W50')?('VAGUE '+G.wave+'/50'):('VAGUE '+G.wave);
   var scoreTxt='SCORE '+G.score;
   var ww=g.measureText(waveTxt).width, sw=g.measureText(scoreTxt).width;
