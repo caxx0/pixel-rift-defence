@@ -3,6 +3,7 @@ package com.pixelrift.defence
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -36,7 +37,13 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         startLoop()
     }
 
-    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+    private var surfW = 0
+    private var surfH = 0
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        surfW = width
+        surfH = height
+    }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         surfaceReady = false
@@ -98,18 +105,33 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         }
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        val w = width.toFloat()
-        val h = height.toFloat()
+    private fun toGameCoords(x: Float, y: Float): Pair<Float, Float> {
+        val w = if (surfW > 0) surfW.toFloat() else width.toFloat()
+        val h = if (surfH > 0) surfH.toFloat() else height.toFloat()
         val scale = min(w / Game.VW, h / Game.VH)
         val dx = (w - Game.VW * scale) / 2f
         val dy = (h - Game.VH * scale) / 2f
-        val x = (event.x - dx) / scale
-        val y = (event.y - dy) / scale
+        return Pair((x - dx) / scale, (y - dy) / scale)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> game.touchDown(x, y)
-            MotionEvent.ACTION_POINTER_DOWN -> game.touchDown(x, y)
-            MotionEvent.ACTION_MOVE -> game.touchMove(x, y)
+            MotionEvent.ACTION_DOWN -> {
+                val (x, y) = toGameCoords(event.x, event.y)
+                game.touchDown(x, y)
+                if (game.lastPressWasButton) {
+                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                }
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                val idx = event.actionIndex
+                val (x, y) = toGameCoords(event.getX(idx), event.getY(idx))
+                game.touchDown(x, y)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val (x, y) = toGameCoords(event.x, event.y)
+                game.touchMove(x, y)
+            }
         }
         return true
     }

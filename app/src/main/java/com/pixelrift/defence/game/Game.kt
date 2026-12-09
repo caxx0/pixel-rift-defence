@@ -198,6 +198,10 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     @Volatile
     var buttons: Map<String, RectF> = emptyMap()
 
+    // vrai si le dernier touchDown a touche un bouton (pour le retour haptique)
+    var lastPressWasButton = false
+        private set
+
     private var map: Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 
     val spawnX = SPAWN_CX * CELL + CELL / 2f
@@ -798,12 +802,23 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     // ------------------------------------------------------------ entrees
 
     fun touchDown(x: Float, y: Float) {
+        // tolerance de toucher : bouton le plus proche du doigt (pad 6px)
+        val pad = 6f
+        var hitId: String? = null
+        var bestD = Float.MAX_VALUE
         for ((id, r) in buttons) {
-            if (r.contains(x, y)) {
-                if (id != "shop0" && id != "shop1" && id != "shop2" && id != "shop3") Sfx.play("click", 0.7f)
-                onButton(id)
-                return
+            if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
+                val ddx = x - r.centerX()
+                val ddy = y - r.centerY()
+                val d = ddx * ddx + ddy * ddy
+                if (d < bestD) { bestD = d; hitId = id }
             }
+        }
+        lastPressWasButton = hitId != null
+        if (hitId != null) {
+            if (!hitId.startsWith("shop")) Sfx.play("click", 0.7f)
+            onButton(hitId)
+            return
         }
         if (screen != Screen.PLAYING) return
         if (y < MAP_H) {
