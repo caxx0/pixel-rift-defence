@@ -211,79 +211,96 @@ object PixelArt {
         )),
 
         // ---- Sbire melee (violet) ----
-        "melee" to (BASE to listOf(
-            "...kkkk...",
-            "..kppppk..",
-            ".kpwppwpk.",
-            ".kppppppk.",
-            "..kppppk..",
-            "..kPPPPk.x",
-            ".kPPPPPPks",
-            ".kPkPPkPk.",
-            "..kk..kk..",
-            ".........."
+        "melee" to (mapOf('k' to 0xFF000000.toInt(), 'W' to 0xFF150917.toInt(), 'D' to 0xFF112D6C.toInt(), 'A' to 0xFF703121.toInt(), 'p' to 0xFFA42605.toInt(), 'q' to 0xFF504D67.toInt(), 'b' to 0xFFE92500.toInt(), 'B' to 0xFFAF5A19.toInt(), 'c' to 0xFFF1650B.toInt(), 'g' to 0xFFF7A009.toInt(), 'r' to 0xFFFFD70E.toInt(), 'R' to 0xFFFFD164.toInt()) to listOf(
+            "...kkkkkkk....",
+            "....kqbpcgk...",
+            "..kkBRbWRkk...",
+            ".kWDpgcWDkgk..",
+            ".kRWDWcrpcAkk.",
+            "kbgkkWAkrWqAkk",
+            "kbAkkWWkkkpbWk",
+            "kWkkkcgpk.kkk.",
+            ".kkDWbgBk.....",
+            ".kqBAWWck.....",
+            ".kkkkkkck.....",
+            "..k...kcrkk...",
+            "......kWpkkk..",
+            "......kWWkk..."
         )),
 
         // ---- Sbire mage (violet, orbe bleue) ----
-        "caster" to (BASE to listOf(
-            "....kk..b.",
-            "...kppk.kb",
-            "..kppppkbk",
-            ".kpwppwpk.",
-            ".kppqqppk.",
-            ".kpqqqqpk.",
-            "..kppppk..",
-            "..kPPPPk..",
-            ".kPkPPkPk.",
-            "..kk..kk.."
-        )),
-
-        // ---- Super sbire (blinde) ----
-        "super" to (BASE to listOf(
-            "....kkkkkk....",
-            "...kxxxxxxk...",
-            "..kxxqwwqxxk..",
-            "..kxxqwwqxxk..",
-            ".kxxxxxxxxxxk.",
-            ".kxxPPPPPPxxk.",
-            ".kxPPppppPPxk.",
-            ".kxPppppppPxk.",
-            ".kxxPPPPPPxxk.",
-            "..kxxPPPPxxk..",
-            "..kxPPPPPPxk..",
-            ".kPPkPPPPkPPk.",
-            ".kk..kPPk..kk.",
+        "caster" to (mapOf('k' to 0xFF000000.toInt(), 'W' to 0xFF21191A.toInt(), 'D' to 0xFF2F2858.toInt(), 'A' to 0xFF5A1A6B.toInt(), 'p' to 0xFF682424.toInt(), 'q' to 0xFF265520.toInt(), 'b' to 0xFF43425E.toInt(), 'B' to 0xFF533397.toInt(), 'c' to 0xFF54522B.toInt(), 'g' to 0xFF6E6095.toInt(), 'r' to 0xFF55991A.toInt(), 'R' to 0xFF6A9B5D.toInt()) to listOf(
+            ".......kk.....",
+            ".....kkkkkk...",
+            "....krkkWgbk..",
+            "...kAkrggbkDk.",
+            ".kkkRDBcWWpkk.",
+            "kkWBkADDWWpDkk",
+            "gBWgkqWWWWkkDD",
+            "AkkkpWcRWWgkkD",
+            "Wk.kkkkAkkkAkk",
+            "k...kkkk..kck.",
+            ".....kck...k..",
+            ".....kqk......",
+            "......k.......",
             ".............."
         )),
 
-        // ---- Dragon (2 frames) ----
-        "dragon1" to (BASE to listOf(
-            "......kk........",
-            ".....kggk.......",
-            "....kgeegk......",
-            "....kgeegk......",
-            "..kkkggggkk.....",
-            ".keekggggeekk...",
-            ".keeekggggkeek..",
-            "..keeeggggkeek..",
-            "...keegggggkk...",
-            "....kggrggk.....",
-            "....kgggggk.....",
-            ".....kkkkk......"
+        // ---- Super sbire (blinde) ----
+        "super" to (mapOf('k' to 0xFF000001.toInt(), 'W' to 0xFF141016.toInt(), 'D' to 0xFF5D2421.toInt(), 'A' to 0xFF263A47.toInt(), 'p' to 0xFF604836.toInt(), 'q' to 0xFFF5170A.toInt(), 'b' to 0xFF665C53.toInt(), 'B' to 0xFF956550.toInt(), 'c' to 0xFFA7886C.toInt(), 'g' to 0xFFA1A08E.toInt(), 'r' to 0xFFE8B78E.toInt(), 'R' to 0xFFE2CDAE.toInt(), 'y' to 0xFFEAEED5.toInt()) to listOf(
+            "....kkk..kkk......",
+            "....kqkkkkkkkk....",
+            "...kkDqDkkbqDkk...",
+            "..kgcgkqWWkkkyyk..",
+            ".kWDyygyWDRybpcWk.",
+            ".kWkpppkWWqkWWkkk.",
+            ".kkWbpWkyWbbgWAkk.",
+            "kkWWkWWDrkbyBWWggk",
+            "kDypkkWqDkAWkkBRrk",
+            "kDRRk.kWWWWWkkDBBb",
+            "kkrckkBWWgbbrkkWDk",
+            "kDDbkkkRWAWWgkkWbk",
+            "kWcbkkgpkkkWDBkWWk",
+            "kWWpkWbDkkWDkkkkk.",
+            ".kkkkDBbkkWWcck...",
+            "...kWpcDk.kkbkk...",
+            "....kbbkk...kk....",
+            ".....kkk.........."
         )),
-        "dragon2" to (BASE to listOf(
-            "................",
-            "......kk........",
-            ".....kggk.......",
-            "....kgeegk......",
-            "..kckggggkk.....",
-            ".kcckggggeeekk..",
-            "..kcckggggeek...",
-            "...kkeegggkk....",
-            "....keegggggk...",
-            "....kggrggk.....",
-            "....kgggggk.....",
-            ".....kkkkk......"
+
+        // ---- Dragon (2 frames) ----
+        "dragon1" to (mapOf('k' to 0xFF080614.toInt(), 'W' to 0xFF0E215A.toInt(), 'D' to 0xFF67270F.toInt(), 'A' to 0xFF5B5964.toInt(), 'p' to 0xFF557099.toInt(), 'q' to 0xFF638BB3.toInt(), 'b' to 0xFF958574.toInt(), 'B' to 0xFF8F9396.toInt(), 'c' to 0xFF689DD3.toInt(), 'g' to 0xFFA29B95.toInt(), 'r' to 0xFFFFE417.toInt(), 'R' to 0xFFF7E863.toInt(), 'y' to 0xFFE1F8F2.toInt()) to listOf(
+            ".......kgk....k.....",
+            ".kkkk..kpkkk.krk....",
+            "kgAAgkkWWppkkcgk....",
+            "qWbbWWkqygWWpWk.....",
+            "rycgqARqgqRgkWgkkkkk",
+            "krgpkgyByyRBgkWWBWWg",
+            ".kkkkggDcgcBgWWgbgpA",
+            "....kDgrDgAWkWyypggg",
+            "....kggrDgAkDkrRygkk",
+            "....kWgDkggkWgkkkkk.",
+            "...kRWkAWggWgk......",
+            "...kgkkkWbgkkkk.....",
+            "....k...kkkkgk......"
+        )),
+        "dragon2" to (mapOf('k' to 0xFF000001.toInt(), 'W' to 0xFF0D091C.toInt(), 'D' to 0xFF121F55.toInt(), 'A' to 0xFF295397.toInt(), 'p' to 0xFF5D5960.toInt(), 'q' to 0xFF506F91.toInt(), 'b' to 0xFF748DAC.toInt(), 'B' to 0xFF9A9C95.toInt(), 'c' to 0xFFE8A41A.toInt(), 'g' to 0xFFEAE55A.toInt(), 'r' to 0xFFE3F2EF.toInt()) to listOf(
+            "....................",
+            "........k...........",
+            ".......kkk....k.....",
+            "kkkkkk.kkkkkkkck....",
+            "kDpBDkkAbkADkqk.....",
+            "gkbpqDgkrkkbDDkkkkkk",
+            "kgkADkrbkrgBkWDDBDDk",
+            ".kkkkppkkkkBkDDpkpbk",
+            "....kkckkkpDWWkrbkkc",
+            "....kkkkkkpWWWkkkkkk",
+            "...kkkDDWDADDkkkkkk.",
+            "...kckkkDqBkkWk.....",
+            "....k...kkkkkk......",
+            "............k.......",
+            "....................",
+            "...................."
         )),
 
         // ---- Champion : MINOTAURE ----
