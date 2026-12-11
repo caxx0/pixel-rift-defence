@@ -581,8 +581,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     }
 
     private fun fire(t: Turret, target: Enemy) {
-        val mx = t.x + cos(t.angle) * 13f
-        val my = t.y + 3f + sin(t.angle) * 13f
+        val mx = t.x + cos(t.angle) * 18f
+        val my = t.y + 3f + sin(t.angle) * 18f
         t.recoil = 1f
         when (t.type) {
             TType.BASTION -> {
@@ -1044,7 +1044,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             c.translate(t.x - cos(t.angle) * rec, t.y + 3f - sin(t.angle) * rec)
             val deg = Math.toDegrees(t.angle.toDouble()).toFloat() + 90f
             c.rotate(deg)
-            c.drawBitmap(PixelArt.get(t.type.head), null, RectF(-12f, -18f, 12f, 6f), pBitmap)
+            c.drawBitmap(PixelArt.get(t.type.head), null, RectF(-16f, -24f, 16f, 8f), pBitmap)
             c.restore()
             if (t.level > 1) {
                 pFill.style = Paint.Style.FILL
@@ -1067,8 +1067,9 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 else -> e.type.sprite
             }
             val bmp = PixelArt.get(name)
-            val w = bmp.width * 2f
-            val h = bmp.height * 2f
+            val sc = if (name == "melee" || name == "caster" || name == "super" || name == "dragon1" || name == "dragon2") 1f else 2f
+            val w = bmp.width * sc
+            val h = bmp.height * sc
             if (e.type.flying) {
                 pFill.style = Paint.Style.FILL
                 pFill.color = 0x3C000000.toInt()
@@ -1110,8 +1111,9 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 else -> "obus"
             }
             val bmp = PixelArt.get(name)
-            val w = bmp.width * 2f
-            val h = bmp.height * 2f
+            val sc = if (name == "melee" || name == "caster" || name == "super" || name == "dragon1" || name == "dragon2") 1f else 2f
+            val w = bmp.width * sc
+            val h = bmp.height * sc
             c.drawBitmap(bmp, null, RectF(p.x - w / 2f, p.y - h / 2f, p.x + w / 2f, p.y + h / 2f), pBitmap)
         }
     }
@@ -1239,7 +1241,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val bmp = PixelArt.get(t.base)
             c.drawBitmap(bmp, null, RectF(l + 11f, top + 6f, l + 43f, top + 38f), pBitmap)
             val head = PixelArt.get(t.head)
-            c.drawBitmap(head, null, RectF(l + 15f, top + 3f, l + 39f, top + 27f), pBitmap)
+            c.drawBitmap(head, null, RectF(l + 11f, top + 2f, l + 43f, top + 34f), pBitmap)
             pSmall.color = if (gold >= t.cost) 0xFFF4C542.toInt() else 0xFFFF7070.toInt()
             val costTxt = "${t.cost}or"
             c.drawText(costTxt, (l + r) / 2f - pSmall.measureText(costTxt) / 2f, top + 54f, pSmall)
