@@ -56,16 +56,16 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     ) {
         BASTION("Bastion", 10, intArrayOf(15, 30),
             floatArrayOf(7f, 12f, 20f), floatArrayOf(1.2f, 1.3f, 1.4f), floatArrayOf(112f, 123f, 133f),
-            "base1", "head1", "Tir rapide"),
+            "tb1", "th1", "Tir rapide"),
         VENIN("Venin", 20, intArrayOf(30, 60),
             floatArrayOf(4f, 6f, 9f), floatArrayOf(1.0f, 1.05f, 1.1f), floatArrayOf(112f, 120f, 128f),
-            "base2", "head2", "Poison"),
+            "tb4", "th4", "Poison"),
         MORTIER("Mortier", 50, intArrayOf(60, 110),
             floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(160f, 171f, 181f),
-            "base3", "head3", "Zone + ralentit"),
+            "tb3", "th3", "Zone + ralentit"),
         ORAGE("Orage", 100, intArrayOf(120, 220),
             floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(140f, 149f, 160f),
-            "base4", "head4", "Eclair chainé")
+            "tb2", "th2", "Eclair chainé")
     }
 
     enum class EType(
@@ -581,8 +581,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     }
 
     private fun fire(t: Turret, target: Enemy) {
-        val mx = t.x + cos(t.angle) * 9f
-        val my = t.y + 3f + sin(t.angle) * 9f
+        val mx = t.x + cos(t.angle) * 13f
+        val my = t.y + 3f + sin(t.angle) * 13f
         t.recoil = 1f
         when (t.type) {
             TType.BASTION -> {
@@ -1239,7 +1239,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val bmp = PixelArt.get(t.base)
             c.drawBitmap(bmp, null, RectF(l + 11f, top + 6f, l + 43f, top + 38f), pBitmap)
             val head = PixelArt.get(t.head)
-            c.drawBitmap(head, null, RectF(l + 21f, top + 10f, l + 33f, top + 32f), pBitmap)
+            c.drawBitmap(head, null, RectF(l + 15f, top + 3f, l + 39f, top + 27f), pBitmap)
             pSmall.color = if (gold >= t.cost) 0xFFF4C542.toInt() else 0xFFFF7070.toInt()
             val costTxt = "${t.cost}or"
             c.drawText(costTxt, (l + r) / 2f - pSmall.measureText(costTxt) / 2f, top + 54f, pSmall)

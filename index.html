@@ -24,10 +24,10 @@ var DX=[1,-1,0,0], DY=[0,0,1,-1];
 var SCREEN={TITLE:0,PLAYING:1,PAUSED:2,GAMEOVER:3,VICTORY:4};
 
 var TTYPE=[
- {id:'BASTION',nom:'Bastion',cost:10,upg:[15,30],dmg:[7,12,20],rate:[1.2,1.3,1.4],range:[112,123,133],base:'base1',head:'head1',desc:'Tir rapide'},
- {id:'VENIN',nom:'Venin',cost:20,upg:[30,60],dmg:[4,6,9],rate:[1.0,1.05,1.1],range:[112,120,128],base:'base2',head:'head2',desc:'Poison'},
- {id:'MORTIER',nom:'Mortier',cost:50,upg:[60,110],dmg:[16,26,42],rate:[0.55,0.6,0.65],range:[160,171,181],base:'base3',head:'head3',desc:'Zone + ralentit'},
- {id:'ORAGE',nom:'Orage',cost:100,upg:[120,220],dmg:[18,28,42],rate:[0.75,0.8,0.85],range:[140,149,160],base:'base4',head:'head4',desc:'Eclair chain\u00e9'}
+ {id:'BASTION',nom:'Bastion',cost:10,upg:[15,30],dmg:[7,12,20],rate:[1.2,1.3,1.4],range:[112,123,133],base:'tb1',head:'th1',desc:'Tir rapide'},
+ {id:'VENIN',nom:'Venin',cost:20,upg:[30,60],dmg:[4,6,9],rate:[1.0,1.05,1.1],range:[112,120,128],base:'tb4',head:'th4',desc:'Poison'},
+ {id:'MORTIER',nom:'Mortier',cost:50,upg:[60,110],dmg:[16,26,42],rate:[0.55,0.6,0.65],range:[160,171,181],base:'tb3',head:'th3',desc:'Zone + ralentit'},
+ {id:'ORAGE',nom:'Orage',cost:100,upg:[120,220],dmg:[18,28,42],rate:[0.75,0.8,0.85],range:[140,149,160],base:'tb2',head:'th2',desc:'Eclair chain\u00e9'}
 ];
 var ETYPE={
  MELEE:{id:'MELEE',sprite:'melee',hp:26,spd:42,bounty:3,leak:1,armor:0,flying:false},
@@ -86,9 +86,18 @@ var SPRDEF={
  piece:[".kkk.","kyYyk","kywyk","kyYyk",".kkk."],
  bolt:[".kk.","kwwk","kyyk",".kk."],
  venin:[".kk.","keek","kuek",".kk."],
- obus:[".kkk.","kDDDk","kDDDk",".kkk."]
+ obus:[".kkk.","kDDDk","kDDDk",".kkk."],
+ tb1:["kWkAkkkbkkkkkkWk","kkDAAkkAkkkkkkWk","kkDkbAAkkkkkkWkk","kkDAbkbkkkkkkWkk","kkDkAkkkkkkkkkkk","kkDWDkkbbkkkWWkk","kkkqqkkkAADDpqkk","kDBBqDqkDDDDBBDk","kDBkkkqkpqWWBBWk","kpkkkkqppqkkBkWk","kqpqkDpWDqkkqDWk","DqWkkDpWDDkkDWDW","kqDkkkbbkAkkWppk","kpDkkkkkkkkkkqDk","kkWkkkkkkkkkkDkk",".kkk........kDk."],
+ th1:["........................","........................","...............kk.......",".............kkWWk......","............kbkWrrk.....","...........kkbbWYkk.....","...........kWbYWYk......","......kk...kWrYbYk......",".....kqWk..kWYbrkk......",".....kqpk..kWYWYk.......",".....kqqgk.kbYWYk.......",".....kcbqkkWrrWYk.......",".....kbWbkWWrkWYk.......",".....kWWWWWWkbbck.......",".....krrkWWWYWbkqk......",".....kbrDWWDYWWykk......",".....kWDWppWkkWRk.......",".....kAWWWWqgyWRk.......",".....kWBBBAWRkWyk.......",".....kWAAAWqykWkk.......",".....kWWAWWgRbWpk.......",".....kpWDWWkgkbk........",".....kWkkWWkkkk.........","......k.kkckk..........."],
+ tb2:["WDcWAWWBpWWWWWDD","WDcAAWWBWWWWAWDD","kDcDWWWpDWWWWpDk","kAcDWBWWDWDWWBAk","kWccqbAWWWWbWcAk","kAccbqpWWWqBccDk","kDcccWWWWWbcccWk","kWBcWpWWWWpWcbDk","kpqcDBccccpWcqbk","kbqBWcccccWWBbbk","WqBWWcbbbbWWWBqW","WqcWWWqqqWDWWcqW","DWcDWWWqqAWWDcWW","WApkkkWWWWkkkpAk","kWDkkkkkkkkkkWWk","kkWk........kWkk"],
+ th2:["........................","........................","............kk....k.....","........k..kRRk..kWk....",".......kRkkkkWWkkkDk....",".......kYrRYYbWkgqgk....","......kkkrWbYYgABckk....",".....krrkkpyYygWWDDk....",".....kkrkDqYYrqWWDWk....","......kkWYYYkgDWqDWk....",".......kyYYyDAAWByBk....",".......kykqkpWkqWyYk....",".......kkpWRkWRkWWWk....",".......krRWrrkWqWWWk....","......kRrkcRkRrkyqkk....","......kYrkkykrrkyckk....",".......kkkkpkkrkYkYk....","........kkbWkkk.kkDk....",".......kYrrRk...kqWk....",".......kRrrrRk...kk.....","......krrYYrrk..........","......kRrYyrkk..........","......kyRrcrk...........",".......kkkRyk..........."],
+ tb3:["DkkkkkkkkkkkkkkD","kkkkWpkkkkkkkkkk","kkkkkAkkkkWkkkkk","kkWDkkkkAWkkDkkk",".kWqkkkkqDkkAkk.",".kqkqkWDADkpBDk.",".kkkBWqqqqDkkAk.",".kbkkkBBBkkqkpk.",".kkkkkBBkbkkbkk.","kkpqkDqqbpkkpkkk","kDDWkDkADkWkWWkk","kqWkkWkDWkWkkAAk","DbAkkkkkkkkkWkAW","WpbAkk....kkAbDk","kkqkk......kkqkk",".kAk........kDk."],
+ th3:["........................","........................","........................","........................","........................","........................","......kkk...............","....kkkqkk........k.....","...kqqqqqk....kkkkyk....","...kqrqqqk.kkkkyYYBgk...","...krrkqqkkkcbRkpDWWBk..","...krqqqWDkBBypDARWBpk..","...kqqqWWpbkYgWBqkRWpk..","...kkWWWDkYYyWqBWppqkkk.","..kRbpyykkYYyWqRpqkABBk.",".kkkkYYykAApgWpDBqBkWWpk","kyYkkRDWWrDgpWWWpDWpWWBk","kkRAWDppBAcgRpWWRpqqpBBk","kkpccpBkpcrDRgDBWWkApkk.","kWpWAWbkBWAcBRkWWBpkkk..",".kWprcBDWDkkBRgRpgk.....",".kWgbkpWBWWAApDDpWBkk...","..kBpAbkRWWWWWWWWWbRDk..","..kWWWAckBWWDWWWWWWWDWk."],
+ tb4:["DkWBDkpWkWDkWkkD","DkpbkkpkkWDkWWkW","kkbbckqkkkDWWDkk","kkBWckkWkWDDkpkk","kkBkBkcbpDWkkpkk","kkkAWcBbbDWkAqkk","kkkkkpbkkDkkkkkk","kkkkkDBbbpWkkkkk","kWkkkbccbbDkkqWk","kWqkkbccBbDkkWWk","kWAkkAkBpDWkkkkk","ppAkkkqqDkkkkkWW","bBkWkkAqAkkkDkDD","bBpWkkkkkkkkkbDD","kkbkkkkkkkkkkBkk",".kbk........kBk."],
+ th4:["........................","........................","...........kkk....k.....","..........kkckk..kAk....",".........kkkDkAkkWAk....","........kbyyrWDkWWAk....",".......kpRRkcWWDWApk....","......kkqRRkWAAWDWAk....",".....kkkBYYrkbAWWAAk....",".....kkkBkrcpDWWWAck....",".....kkpyyyypAgkkDWk....","......kyrkqkccBqWkkk....","......kpWBRqDppAccAk....","......kbyrkgkWpWArrk....","......krkRYkcAWWWWDk....","......kckkRqkckkAArk....","......krpRRcpk.kkrrk....","......kbkRqpck.kkWck....","......krgRbpk..kkWAk....","......kbkgAck...kAbk....","......krgcpk.....kk.....",".......kgAk.............","......kYYk..............","......kYYk.............."]
 };
 var SPRITE_CACHE={};
+var SPRCOL={"tb1":{k:'#151712', W:'#2B4F0F', D:'#5A6318', A:'#615564', p:'#6D9015', q:'#9AA620', b:'#9E90A2', B:'#ECFA55'}, "th1":{k:'#000000', W:'#111214', D:'#1C1E56', A:'#612815', p:'#2C540D', q:'#4F5417', b:'#5C5A65', B:'#9A4D00', c:'#7B6A91', g:'#98B429', r:'#A3A2A0', R:'#A9D62C', y:'#D7EE4E', Y:'#EAE8E8'}, "tb2":{k:'#000009', W:'#080920', D:'#182259', A:'#11569A', p:'#6AA2CD', q:'#21ECFC', b:'#5EEDF6', B:'#AAE4F5', c:'#EAF5F8'}, "th2":{k:'#000000', W:'#0A071B', D:'#0F2363', A:'#0B348C', p:'#A01106', q:'#1F59A3', b:'#645478', B:'#5371A5', c:'#009AF4', g:'#6799DF', r:'#17F1FF', R:'#60F2FA', y:'#A3E8F6', Y:'#EFFEFF'}, "tb3":{k:'#191210', W:'#552F1C', D:'#5F4C33', A:'#656551', p:'#957951', q:'#958F67', b:'#A4AB8A', B:'#D9D6A1'}, "th3":{k:'#000000', W:'#0F1318', D:'#163049', A:'#601F0F', p:'#2B5160', q:'#F30E05', b:'#67511B', B:'#555D5D', c:'#995207', g:'#4F728C', r:'#FB5B13', R:'#67919C', y:'#A6D8DF', Y:'#DFFAF9'}, "tb4":{k:'#180813', W:'#5B1D0F', D:'#962D06', A:'#624F5B', p:'#A84D0D', q:'#966253', b:'#DF6306', B:'#F28D13', c:'#F2E228'}, "th4":{k:'#000000', W:'#0D0912', D:'#142058', A:'#5E1407', p:'#9C2204', q:'#A617ED', b:'#A85900', B:'#DD28FF', c:'#DD5C02', g:'#E362F4', r:'#F09E0D', R:'#FFA5F4', y:'#FFED07', Y:'#FFF5FF'}};
 function SPR(name){
   var hit=SPRITE_CACHE[name];
   if(hit) return hit;
@@ -103,7 +112,7 @@ function SPR(name){
     for(var x=0;x<row.length;x++){
       var ch=row[x];
       if(ch==='.'||ch===' ') continue;
-      var col=PAL[ch];
+      var col=(SPRCOL[name]&&SPRCOL[name][ch])||PAL[ch];
       if(!col) continue;
       g.fillStyle=col; g.fillRect(x,y,1,1);
     }
@@ -424,7 +433,7 @@ function leak(e){
   }
 }
 function fire(t,target){
-  var mx=t.x+Math.cos(t.angle)*9, my=t.y+3+Math.sin(t.angle)*9;
+  var mx=t.x+Math.cos(t.angle)*13, my=t.y+3+Math.sin(t.angle)*13;
   t.recoil=1;
   if(t.type.id==='BASTION'){
     G.projectiles.push({x:mx,y:my,kind:0,dmg:dmgOf(t),splash:0,poison:0,slow:0,target:target,speed:400,alive:true,tx:target.x,ty:target.y});
@@ -842,7 +851,7 @@ function drawHud(g){
     var l=4+i*58, top=MAP_H+4, r=l+54, bot=top+88;
     drawButton(g,'shop'+i,l,top,r,bot,'',G.buildType===t,(G.gold>=t.cost)||G.buildType===t);
     g.drawImage(SPR(t.base),l+11,top+6,32,32);
-    g.drawImage(SPR(t.head),l+21,top+10,12,22);
+    g.drawImage(SPR(t.head),l+15,top+3,24,24);
     g.font=F.small;
     g.fillStyle=(G.gold>=t.cost)?'#F4C542':'#FF7070';
     var costTxt=t.cost+'or';
