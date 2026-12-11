@@ -123,11 +123,8 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 }
             }
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                val idx = event.actionIndex
-                val (x, y) = toGameCoords(event.getX(idx), event.getY(idx))
-                game.touchDown(x, y)
-            }
+            // ACTION_POINTER_DOWN ignore : un 2e doigt qui atterrit n'est
+            // presque jamais un tap volontaire, on evite les declenchements parasites
             MotionEvent.ACTION_MOVE -> {
                 val (x, y) = toGameCoords(event.x, event.y)
                 game.touchMove(x, y)

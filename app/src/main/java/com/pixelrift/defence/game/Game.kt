@@ -802,16 +802,21 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     // ------------------------------------------------------------ entrees
 
     fun touchDown(x: Float, y: Float) {
-        // tolerance de toucher : bouton le plus proche du doigt (pad 6px)
+        // tolerance de toucher : bouton le plus proche du doigt (pad 6px).
+        // en partie, tous les boutons sont dans la barre du bas : un tap
+        // sur la carte (y < MAP_H) ne doit jamais declencher un bouton.
         val pad = 6f
+        val inBar = screen != Screen.PLAYING || y >= MAP_H
         var hitId: String? = null
-        var bestD = Float.MAX_VALUE
-        for ((id, r) in buttons) {
-            if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
-                val ddx = x - r.centerX()
-                val ddy = y - r.centerY()
-                val d = ddx * ddx + ddy * ddy
-                if (d < bestD) { bestD = d; hitId = id }
+        if (inBar) {
+            var bestD = Float.MAX_VALUE
+            for ((id, r) in buttons) {
+                if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
+                    val ddx = x - r.centerX()
+                    val ddy = y - r.centerY()
+                    val d = ddx * ddx + ddy * ddy
+                    if (d < bestD) { bestD = d; hitId = id }
+                }
             }
         }
         lastPressWasButton = hitId != null
@@ -884,8 +889,9 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     // ------------------------------------------------------------ rendu
 
     fun render(c: Canvas) {
+        // construction dans une carte locale, publiee COMPLETE en fin de frame
+        // (le thread UI lit `buttons` en parallel : ne jamais l'exposer a moitie vide)
         val b = HashMap<String, RectF>()
-        buttons = b
         when (screen) {
             Screen.TITLE -> renderTitle(c, b)
             else -> {
@@ -908,6 +914,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                 if (screen == Screen.VICTORY) renderEnd(c, b, true)
             }
         }
+        buttons = b
     }
 
     private fun buildMap(): Bitmap {
