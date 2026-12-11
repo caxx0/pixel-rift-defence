@@ -85,14 +85,14 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
             try {
                 val w = canvas.width.toFloat()
                 val h = canvas.height.toFloat()
+                // canvas virtuel adaptatif : meme echelle, mais la largeur/hauteur
+                // virtuelle suit le ratio reel de l'ecran (plus de bandes noires)
                 val scale = min(w / Game.VW, h / Game.VH)
-                val dx = (w - Game.VW * scale) / 2f
-                val dy = (h - Game.VH * scale) / 2f
+                game.viewW = w / scale
+                game.viewH = h / scale
                 canvas.drawColor(Color.BLACK)
                 canvas.save()
-                canvas.translate(dx, dy)
                 canvas.scale(scale, scale)
-                canvas.clipRect(0f, 0f, Game.VW.toFloat(), Game.VH.toFloat())
                 game.render(canvas)
                 canvas.restore()
             } catch (_: Exception) {
@@ -109,9 +109,7 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         val w = if (surfW > 0) surfW.toFloat() else width.toFloat()
         val h = if (surfH > 0) surfH.toFloat() else height.toFloat()
         val scale = min(w / Game.VW, h / Game.VH)
-        val dx = (w - Game.VW * scale) / 2f
-        val dy = (h - Game.VH * scale) / 2f
-        return Pair((x - dx) / scale, (y - dy) / scale)
+        return Pair(x / scale, y / scale)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
