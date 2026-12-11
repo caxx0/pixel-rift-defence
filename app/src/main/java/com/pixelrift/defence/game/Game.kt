@@ -220,9 +220,9 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     val nexusY = EXIT_CY * CELL + CELL / 2f
 
     private val hpMul: Float
-        get() = if (diff == Diff.HARD) 1.35f else 1f
+        get() = if (diff == Diff.HARD) 1.5f else 1f
     private val bountyMul: Float
-        get() = if (diff == Diff.HARD) 0.85f else 1f
+        get() = if (diff == Diff.HARD) 0.8f else 1f
 
     // ------------------------------------------------------------ peintures
 
@@ -332,8 +332,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
     // ------------------------------------------------------------ vagues
 
-    private fun hpScaleFor(w: Int) = 1f + 0.12f * (w - 1) + 0.005f * (w - 1) * (w - 1)
-    private fun champScaleFor(w: Int) = 1f + 0.10f * (w - 1)
+    private fun hpScaleFor(w: Int) = 1f + 0.15f * (w - 1) + 0.008f * (w - 1) * (w - 1)
+    private fun champScaleFor(w: Int) = 1f + 0.14f * (w - 1)
 
     private fun championFor(w: Int): EType {
         val champs = listOf(EType.MINOTAURE, EType.MOMIE, EType.PYROMANCIENNE, EType.MAITRELAME, EType.MAGERUNES, EType.VALKYRIE)
@@ -343,28 +343,28 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun buildPlan(w: Int): List<SpawnEvent> {
         val list = ArrayList<SpawnEvent>()
         var t = 0.4f
-        val melee = minOf(8 + w, 26)
-        repeat(melee) { list += SpawnEvent(t, EType.MELEE); t += 0.75f }
-        if (w >= 3) {
+        val melee = minOf(10 + w, 32)
+        repeat(melee) { list += SpawnEvent(t, EType.MELEE); t += 0.65f }
+        if (w >= 2) {
             t += 1.2f
-            val c = minOf((w - 1) / 2, 14)
-            repeat(c) { list += SpawnEvent(t, EType.CASTER); t += 0.8f }
+            val c = minOf(w / 2 + 1, 18)
+            repeat(c) { list += SpawnEvent(t, EType.CASTER); t += 0.7f }
         }
-        if (w >= 5 && w % 4 == 1) {
+        if (w >= 4 && w % 3 == 1) {
             t += 1.2f
-            val d = minOf(2 + w / 5, 10)
-            repeat(d) { list += SpawnEvent(t, EType.DRAGON); t += 1.1f }
+            val d = minOf(3 + w / 4, 12)
+            repeat(d) { list += SpawnEvent(t, EType.DRAGON); t += 1.0f }
         }
-        if (w >= 7 && w % 3 == 0) {
+        if (w >= 6 && w % 2 == 0) {
             t += 1.2f
-            val s = minOf(2 + w / 6, 8)
-            repeat(s) { list += SpawnEvent(t, EType.SUPER); t += 1.3f }
+            val s = minOf(3 + w / 5, 10)
+            repeat(s) { list += SpawnEvent(t, EType.SUPER); t += 1.2f }
         }
         if (w % 10 == 0) {
             t += 1.5f
-            val escort = 6
-            repeat(escort) { list += SpawnEvent(t, EType.MELEE); t += 0.6f }
-            val c = if (w >= 45) 3 else if (w >= 30) 2 else 1
+            val escort = 8
+            repeat(escort) { list += SpawnEvent(t, EType.MELEE); t += 0.5f }
+            val c = if (w >= 48) 4 else if (w >= 40) 3 else if (w >= 25) 2 else 1
             val boss = championFor(w)
             repeat(c) { list += SpawnEvent(t, boss); t += 2.2f }
         }
@@ -388,16 +388,16 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             Sfx.play("win")
             return
         }
-        val bonus = 15 + wave * 2
+        val bonus = 10 + wave
         gold += bonus
         score += wave * 100
         fx += Fx(2, nexusX, nexusY - 20f, 1.2f, text = "Vague terminee! +$bonus or", color = Color.YELLOW)
-        intermission = 14f
+        intermission = 12f
     }
 
     fun callWaveEarly() {
         if (waveActive || screen != Screen.PLAYING) return
-        val bonus = (intermission * 2f).toInt()
+        val bonus = (intermission * 1.5f).toInt()
         if (bonus > 0) {
             gold += bonus
             fx += Fx(2, spawnX, spawnY - 16f, 1f, text = "+$bonus or", color = Color.YELLOW)
@@ -1259,7 +1259,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             drawButton(c, b, "noop", nwL, nwT, nwR, nwB, "VAGUE $wave", false, false)
         } else {
             drawButton(c, b, "next", nwL, nwT, nwR, nwB, "VAGUE ${wave + 1}", false)
-            val s = "${intermission.toInt()}s (+${(intermission * 2f).toInt()}or)"
+            val s = "${intermission.toInt()}s (+${(intermission * 1.5f).toInt()}or)"
             pSmall.color = 0xFFF4C542.toInt()
             c.drawText(s, (nwL + nwR) / 2f - pSmall.measureText(s) / 2f, nwT + 66f, pSmall)
             pSmall.color = Color.WHITE
