@@ -66,7 +66,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any, cols: Int) {
             floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(80f, 85f, 90f),
             "tb3", "th3", "Zone + ralentit"),
         ORAGE("Orage", 100, intArrayOf(120, 220),
-            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(70f, 74f, 80f),
+            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(114f, 118f, 124f),
             "tb4", "th4", "Eclair chainé")
     }
 
