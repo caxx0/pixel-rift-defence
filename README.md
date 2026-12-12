@@ -27,7 +27,7 @@ dans l'esprit de Fieldrunners.
   boss toutes les 10 vagues** (Minotaure, Momie, Pyromancienne, Maître Lame,
   Mage des Runes, Valkyrie — la Valkyrie vole).
 - **Modes** : 50 Vagues (victoire à la vague 50) ou Infini.
-- **Difficulté** : Normal ou Difficile (PV +35 %, or -15 %, 12 vies).
+- **Difficulté** : Normal ou Difficile (PV +50 %, or -20 %, 10 vies — 6 en Difficile).
 - Appel de vague anticipé contre bonus d'or, accélération x2, pause, son.
 
 Le jeu se lance **directement en mode paysage** et le **record** (meilleur
@@ -77,5 +77,6 @@ app/src/main/java/com/pixelrift/defence/
     └── Sfx.kt               effets sonores synthétisés (PCM + SoundPool)
 ```
 
-Résolution virtuelle 800x480 (paysage), grille de 25x12 cases (32 px), mise à l'échelle
-sans filtrage pour garder le rendu pixel net sur tous les écrans.
+Résolution virtuelle 480 px de haut (paysage), grille adaptive en largeur (cases de 44 px,
+9 rangées) : le terrain remplit toute la largeur de l'écran, sans bandes noires. Mise à
+l'échelle sans filtrage pour garder le rendu pixel net sur tous les écrans.

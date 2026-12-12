@@ -17,29 +17,35 @@
 /* Pixel Rift Defence - portage HTML5 du jeu Android (hommage non-officiel a LoL: Turret Defence, 2009) */
 
 // ---------------------------------------------------------------- constantes
-var VW=800, VH=480, CELL=32, COLS=25, ROWS=12, MAP_H=ROWS*CELL;
-var SPAWN_CX=0, SPAWN_CY=5, EXIT_CX=COLS-1, EXIT_CY=5;
+// grille adaptee au ratio de l'ecran : le terrain remplit toute la largeur
+var VH=480, CELL=44, ROWS=9;
+var __ls=Math.max(window.innerWidth,window.innerHeight),
+    __ss=Math.min(window.innerWidth,window.innerHeight)||1;
+var COLS=Math.max(10,Math.min(64,Math.floor(__ls*VH/__ss/CELL)));
+var VW=COLS*CELL, MAP_H=ROWS*CELL;
+var SPAWN_CX=0, SPAWN_CY=4, EXIT_CX=COLS-1, EXIT_CY=4;
+var VIEWW=VW;   // largeur virtuelle reelle du canvas (mise a jour par fit())
 var INF=1000000000;
 var DX=[1,-1,0,0], DY=[0,0,1,-1];
 var SCREEN={TITLE:0,PLAYING:1,PAUSED:2,GAMEOVER:3,VICTORY:4};
 
 var TTYPE=[
- {id:'BASTION',nom:'Bastion',cost:10,upg:[15,30],dmg:[7,12,20],rate:[1.2,1.3,1.4],range:[112,123,133],base:'tb1',head:'th1',desc:'Tir rapide'},
- {id:'VENIN',nom:'Venin',cost:20,upg:[30,60],dmg:[4,6,9],rate:[1.0,1.05,1.1],range:[112,120,128],base:'tb4',head:'th4',desc:'Poison'},
- {id:'MORTIER',nom:'Mortier',cost:50,upg:[60,110],dmg:[16,26,42],rate:[0.55,0.6,0.65],range:[160,171,181],base:'tb3',head:'th3',desc:'Zone + ralentit'},
- {id:'ORAGE',nom:'Orage',cost:100,upg:[120,220],dmg:[18,28,42],rate:[0.75,0.8,0.85],range:[140,149,160],base:'tb2',head:'th2',desc:'Eclair chain\u00e9'}
+ {id:'BASTION',nom:'Bastion',cost:10,upg:[15,30],dmg:[7,12,20],rate:[1.2,1.3,1.4],range:[56,61,66],base:'tb1',head:'th1',desc:'Tir rapide'},
+ {id:'VENIN',nom:'Venin',cost:20,upg:[30,60],dmg:[4,6,9],rate:[1.0,1.05,1.1],range:[56,60,64],base:'tb2',head:'th2',desc:'Poison'},
+ {id:'MORTIER',nom:'Mortier',cost:50,upg:[60,110],dmg:[16,26,42],rate:[0.55,0.6,0.65],range:[80,85,90],base:'tb3',head:'th3',desc:'Zone + ralentit'},
+ {id:'ORAGE',nom:'Orage',cost:100,upg:[120,220],dmg:[18,28,42],rate:[0.75,0.8,0.85],range:[70,74,80],base:'tb4',head:'th4',desc:'Eclair chain\u00e9'}
 ];
 var ETYPE={
  MELEE:{id:'MELEE',sprite:'melee',hp:26,spd:42,bounty:3,leak:1,armor:0,flying:false},
  CASTER:{id:'CASTER',sprite:'caster',hp:20,spd:48,bounty:4,leak:1,armor:0,flying:false},
- SUPER:{id:'SUPER',sprite:'super',hp:210,spd:30,bounty:15,leak:2,armor:3,flying:false},
- DRAGON:{id:'DRAGON',sprite:'dragon',hp:120,spd:58,bounty:14,leak:2,armor:0,flying:true},
- MINOTAURE:{id:'MINOTAURE',sprite:'minotaure',hp:700,spd:24,bounty:80,leak:5,armor:5,flying:false},
- MOMIE:{id:'MOMIE',sprite:'momie',hp:700,spd:26,bounty:80,leak:5,armor:4,flying:false},
- PYROMANCIENNE:{id:'PYROMANCIENNE',sprite:'pyromancienne',hp:700,spd:25,bounty:80,leak:5,armor:3,flying:false},
- VALKYRIE:{id:'VALKYRIE',sprite:'valkyrie',hp:700,spd:30,bounty:90,leak:5,armor:3,flying:true},
- MAITRELAME:{id:'MAITRELAME',sprite:'maitrelame',hp:700,spd:34,bounty:80,leak:5,armor:4,flying:false},
- MAGERUNES:{id:'MAGERUNES',sprite:'magerunes',hp:700,spd:24,bounty:80,leak:5,armor:5,flying:false}
+ SUPER:{id:'SUPER',sprite:'super',hp:210,spd:30,bounty:15,leak:1,armor:3,flying:false},
+ DRAGON:{id:'DRAGON',sprite:'dragon',hp:120,spd:58,bounty:14,leak:1,armor:0,flying:true},
+ MINOTAURE:{id:'MINOTAURE',sprite:'minotaure',hp:700,spd:24,bounty:80,leak:1,armor:5,flying:false},
+ MOMIE:{id:'MOMIE',sprite:'momie',hp:700,spd:26,bounty:80,leak:1,armor:4,flying:false},
+ PYROMANCIENNE:{id:'PYROMANCIENNE',sprite:'pyromancienne',hp:700,spd:25,bounty:80,leak:1,armor:3,flying:false},
+ VALKYRIE:{id:'VALKYRIE',sprite:'valkyrie',hp:700,spd:30,bounty:90,leak:1,armor:3,flying:true},
+ MAITRELAME:{id:'MAITRELAME',sprite:'maitrelame',hp:700,spd:34,bounty:80,leak:1,armor:4,flying:false},
+ MAGERUNES:{id:'MAGERUNES',sprite:'magerunes',hp:700,spd:24,bounty:80,leak:1,armor:5,flying:false}
 };
 var CHAMPS=['MINOTAURE','MOMIE','PYROMANCIENNE','MAITRELAME','MAGERUNES','VALKYRIE'];
 
@@ -94,7 +100,9 @@ var SPRDEF={
  tb3:[".kkkkkkkWDDWkkkkkkkkkkkkkkkkkkk.",".kkkkkkkWWWWkkkkkkkkkkkkkkkkkkk.","kkkkkkkkWWWWkkkkkkkkkkkkkkkkkkkk","kWWkkkkkWWWWkkkkkkkkkkkkkkkkkkkk","kWWkkkkkkWWWkkkkkkkkkkkkkkkkkkkk","kkkkkkWkkWWWWkkkkkkkkkkkkkkkkkkk","kkkkkWWWkWWWWkkkkkkkkkkkkkkkkkkk",".kkkWWWWkkWWWkkkWWWkkkkkkWkkkkk.","..kkWWWWkkkkkkkWWDWWkkkkWWkkkk..","..kkkWWWWkkkkkkWWDWWkkkkWWkkkk..","..kkkWWDWkkkkkkWWWWkkkkWWWkkk...","..kkkWDDDWkkkkWWWWWkkkkWWDWkk...","..kkWDDDDWWWWWWWWWWWWWWWDDDkkk..","..kkDDDDDWWWWDDDDDDDWWWWDDDWkk..","..kkDDDDDWWWDDDDDDDDWWWDDDDWk...","..kkDDDDWkkWDDDDDDDDWkkDDDDWk...","..kWDDDDkkkWWDDDDDDWkkkDDDDWkk..","..kWWDDDkkkWWWDDDDDWkkkkDDDWWk..","..kWWWDWkkkWWWDDDDDWkkkkWDWWkk..","..kWWWWkkkkWWWWDDDWWkkkkWWWkkk..","..kWWWkkkkWWWWWDDWWWWkkkkkWkkk..",".kkDDWkkkkWWWWWWWWWWWkkkkkWWWkk.",".kWDDWkkkkWWWWWWWWWWWkkkkkWWWWk.","kWDDDkkkkkkWWWWWWWWWWkkkkkkWWWkk","WWDDWkkkkkkkWWWWWWWWkkkkkkkWWWWk","WWWWWWkkkkkkkkkkkkkkkkkkkkkWWWWk","WWWWWWWkkkk.kkkkkkkk.kkkkWWWWWkk","kkWWWWWkkkk..........kkkWWDDWWkk","kkkWWWkkkk............kkkWWWWkk.","..kWWkkkk..............kkkWWkk..","..kkkkkk................kkkkkk..","...kkkk..................kkkk..."],
  th3:["......kkWWkk....................",".....kkDDDWkk..........kkkk.....","....kkDDkDDDk.......kkkkkkkk....","...kkDDDkkDDk....kkkkkkkkkkkk...","...kkDDDDDDWk.kkkkkkkkkkkkkkk...","...kDkkkDDWWkkkAkkkkkkkkkkkkkk..","...kDkkkDDWkkkAAAAkkkkWWWkkkkk..","...kkDkkDWkkkkAAAAAkkWWWAkkkkk..","....kWWWWkkkkkAAAAWkWWWWAAWWkkk.","....kkWWWkkkkAAAAWWWWWWkkAWkkkk.","...kkkkAAAkkAAAAAkkWWAkkWWWWkkk.",".kkkkWAAAAkkWAAAAkkWWAWWWWWkkkkk","kkAkWAAAAAkkkAAAAkkkkkWWWWWkkkkk","kAAWWAAAAAkkkAAAAkkkkkkkkkkkkkkk","AAAkkAAAAAkkkkAAAkkkkkkkkWWkkkkk","AAkkkAAAAAAkkkAAAkkkkkkkkWWkkkkk","kAkkkAAAWkAkkkWAAAkkkkkkkWkkkkkk","kkkkkkAkkkkkkkkkAAAkkkkkkkkkkkk.","kkkkkkkkkkkkkkkWkAAkkkkkkkkkk...","kkkkkkkkkkkkkkkkkAAkkkkkkkk.....","kkkkkkkkkkkkkkkkkWkkkkkkkkk.....",".kkkkkkkkkkkkkkkkkkkkkkkkkkkk...","..kkkkkkkkAkkkkkkkkkkkkkkkkkkk..","..kkkkkkWAAAkkkkkkkkkkkkkkkkkkk.",".kkkkkkkWWAAkkkkkkkkkkkkkkkkkkkk"],
  tb4:["WkkkkAAAWWWWWWWWkkkWWWkkWWWkkkkW","WWkkWDAAWWWWWWWWkkkWWWkkWWWkkkWW","WWWWWDAAAWWWWWWkkkkWWWkkWWWWkkWW","WWWWAAAAAWWWWWWkkkkWWWWWWWWWWWWW","WWWWAAAAWAWWWWWkkkWWWWWWWWWWWWWW","kWWWAAAAAAWkkWWkkkWWWWWWWWWWWkWk",".kWWAADDAAWkkWWWkkWWWWWWWWWWkkk.",".kWWAADDAAWkkWWWkkWWWWWWWWWWkWk.",".kWWDDDDAAWWWAAWWWWWDDWWWWWWkWk.",".kkWDDWWAAWWAAAAADDDDDWWWWWWWkk.",".kkWWWWWAAAAAAAAAAAADWWWWWWWWkk.",".kkWWWWWWAAAAAAAAAAWWWWWWWWWkkk.",".kkkkkWWWWAAAADDDDWWWWWWWWWWkkk.",".kkkkkkWWWWAADDDDWWWWWWWWWWWkkk.",".kkkkkkkkWWAAADDDWWWWWkWWWWWkkk.",".kkWkkkkkkWAAAAAAAAAAWkkWWWWWkk.",".kkWWkkkkkDAAAAAAAAAAWkkWWWWWkk.",".kkWWWkkkkDAAAAAAAADDWkkkWWWWkk.",".kkWWWkkkkDDAAAWWADDWWkkkWWWWWk.",".kWWWWkkkkWDAWWWADDDWWkkkWWWWWk.",".kWWWWkkkkWDAAWWADDWWWkkkWWWWWk.","kWWWWWkkkkkWWAAADWWWWkkkkWWWWkWk","WWWWWWkkkkkkWWWWWWWWkkkkkkkkkkWW","ADWWWWkkkkkkkkkkkkkkkkkkkkkkkkWW","AAWWWWkWkkkkkkkkkkkkkkkkWkkkkWWW","DDAWWWWWWkkkWWWWWWkkkkkWWWWkWWWW","WDAAWWWWWkkWWWWWWWkkkkkWWWWWWWWW","kWAAAWWWkkkkWWWWWWkkkkWWWDDWWWWk",".kDAAWWkkkkWWWWWWkkWWkkkWDADWWk.",".kWDDWWk...kkkkWWkkkk...kWDWWWk.","..kWWWk........kk........kWWWk..","...kWWk..................kWWk..."],
- th4:["........kAAAk....kDD","......kkDkDDkk..kWDD",".....kkkkkDDDDkkWWWD","....kDppppkDDDkkWWWD","..kkDppkkpADDDDWWWDD",".kkppkkkkpADDDDWWDDD","kkqqkkkkppDDDDWWWDDD","kkqkkkkkppkDDDWWWDDD","kkkkkkkkppkDDWWWWWDD","qkkkkkkkkpkDDDWWWDDD","qkqqqqqkkpADkkkDDDDD","kkqqqqqkkpAAqqqkDDDD","kkppqqqqpppppqqkDkkk","kkppqqqqqppAAADDDpkk","kkppqqqqqqqAADDDAppD",".kppqqqqqqqADDDDAppA",".kppqqqqqqqADDWWDppp","kkpqqqkqqppADDDWWDkp","kkppqqkqqppADkDWDDpp","kkppqqqqpppAkkkDDDpp","kkppqqqqppkkk.kDDppp","kkppqqqqppkk..kDkkpp","kkppqqqpppk...kkDDDp","kkppqqpppk.....kWWDD","kkppqppppk......kWDD",".kppqppkkk.......kDD",".kpppppkk.........kk",".kkkkpkk............",".kkkkkk.............",".kkkkk..............",".kkkkk..............",".kkkk..............."]
+ th4:["........kAAAk....kDD","......kkDkDDkk..kWDD",".....kkkkkDDDDkkWWWD","....kDppppkDDDkkWWWD","..kkDppkkpADDDDWWWDD",".kkppkkkkpADDDDWWDDD","kkqqkkkkppDDDDWWWDDD","kkqkkkkkppkDDDWWWDDD","kkkkkkkkppkDDWWWWWDD","qkkkkkkkkpkDDDWWWDDD","qkqqqqqkkpADkkkDDDDD","kkqqqqqkkpAAqqqkDDDD","kkppqqqqpppppqqkDkkk","kkppqqqqqppAAADDDpkk","kkppqqqqqqqAADDDAppD",".kppqqqqqqqADDDDAppA",".kppqqqqqqqADDWWDppp","kkpqqqkqqppADDDWWDkp","kkppqqkqqppADkDWDDpp","kkppqqqqpppAkkkDDDpp","kkppqqqqppkkk.kDDppp","kkppqqqqppkk..kDkkpp","kkppqqqpppk...kkDDDp","kkppqqpppk.....kWWDD","kkppqppppk......kWDD",".kppqppkkk.......kDD",".kpppppkk.........kk",".kkkkpkk............",".kkkkkk.............",".kkkkk..............",".kkkkk..............",".kkkk..............."],
+ arbre:["................","....kkkkkk......","...kFFFFFuk.....","..kFFuFFuFFFk...",".kFuFFFFFFuFFk..",".kFFFFFFuFFFFk..",".kFFuFFFFFFFuk..","..kFFFFFFuFFk...","..kkFFuFFFFkk...","....kkFFkk......","......kNk.......","......kNk.......","......kNnk......",".....kkNkk......","................","................"],
+ rocher:["................","................","................","....kkkkk.......","...kDDDDDk......","..kDxxDxDDDk....",".kDxxDxDDxDDDk..",".kDDDDDDDDDDDk..","kDDxDDDDxDDDDDk.","kDDDDDDDDDDDDk..",".kkDDDDDDDDkk...","...kkkkkkkk.....","................","................","................","................"]
 };
 var SPRITE_CACHE={};
 var SPRCOL={"melee":{k:'#000000', W:'#100A1A', D:'#062359', A:'#5D170F', p:'#A31A05', q:'#255075', b:'#1C5790', B:'#EB2200', c:'#5E5B66', g:'#A75617', r:'#ED5E07', R:'#FC9706', y:'#A1E5F7', Y:'#FFE90C', E:'#E2F8F2'}, "caster":{k:'#000000', W:'#190F12', D:'#1F0F21', A:'#2A1656', p:'#4E2A26', q:'#4F215F', b:'#295918', B:'#8D2E5C', c:'#4F5C30', g:'#565B64', r:'#625691', R:'#5C9D20', y:'#9FA2DA', Y:'#A2EB1A', E:'#98EE59'}, "super":{k:'#000000', W:'#140E12', D:'#56241E', A:'#2B344F', p:'#901E14', q:'#654839', b:'#F51707', B:'#625B5A', c:'#9C5435', g:'#976F5D', r:'#998873', R:'#A2A093', y:'#E19B6E', Y:'#D8B293', E:'#ECD1AA', n:'#ECF2E1'}, "dragon1":{k:'#000000', W:'#0C0A18', D:'#182D59', A:'#582513', p:'#2D486D', q:'#315D9B', b:'#5A5C68', B:'#9E5A15', c:'#587299', g:'#658AAA', r:'#699BD1', R:'#939FA8', y:'#F09B0F', Y:'#A9D9EF', E:'#FFEC08', n:'#E6F6F4'}, "dragon2":{k:'#000000', W:'#0D0D1B', D:'#1D2F58', A:'#572A1B', p:'#2F5B96', q:'#595965', b:'#546E91', B:'#6787A5', c:'#959EA5', g:'#ECA00B', r:'#A4D1E9', R:'#F8E917', y:'#E2EFED'}, "tb1":{k:'#292C16', W:'#4D5121'}, "tb2":{k:'#0C2046', W:'#15315D', D:'#264975', A:'#325A8B'}, "tb3":{k:'#2C211A', W:'#534834', D:'#625E49'}, "tb4":{k:'#2F110C', W:'#59250F', D:'#87350B', A:'#A04F0F'}, "th1":{k:'#0D0E09', W:'#2F3225', D:'#4E5335', A:'#606158'}, "th2":{k:'#010103', W:'#274B71', D:'#335C8B', A:'#4E7094', p:'#6290A5', q:'#3ACCF7', b:'#56CDEB'}, "th3":{k:'#2C2928', W:'#4D2B27', D:'#A4160A', A:'#4D514F'}, "th4":{k:'#050001', W:'#310F12', D:'#5F2616', A:'#8D3915', p:'#A25925', q:'#A36F62'}, "minotaure":{k:'#14121C', W:'#694932', D:'#5A2A26', A:'#692E29', p:'#6C584F'}, "momie":{k:'#14121C', W:'#906E4A', D:'#AC905D', A:'#705332', p:'#8C6138', q:'#5D3326'}, "pyromancienne":{k:'#14121C', W:'#5F191A', D:'#941916', A:'#D92018', p:'#DF5D21', q:'#B14A24'}, "valkyrie":{k:'#14121C', W:'#565055', D:'#3A3846', A:'#513333'}, "maitrelame":{k:'#14121C', W:'#383346', D:'#525059', A:'#312D38', p:'#633531', q:'#46324C', b:'#726C92'}, "magerunes":{k:'#14121C', W:'#6B2B99', D:'#33264C', A:'#582753', p:'#662858', q:'#551E33'}};
@@ -203,7 +211,7 @@ var Sfx={
 // ---------------------------------------------------------------- etat du jeu
 var G={
  screen:SCREEN.TITLE, mode:'W50', diff:'N',
- gold:60, lives:20, wave:0, kills:0, score:0, speedMult:1,
+ gold:60, lives:10, wave:0, kills:0, score:0, speedMult:1,
  buildType:null, selected:null, shake:0, time:0, newRecord:false,
  msg:'', msgT:0, msgColor:'#FFFFFF',
  enemies:[], turrets:[], projectiles:[], fx:[],
@@ -250,7 +258,7 @@ function startGame(){
   G.enemies.length=0; G.turrets.length=0; G.projectiles.length=0; G.fx.length=0;
   for(var i=0;i<G.occupied.length;i++) G.occupied[i]=null;
   G.gold=60;
-  G.lives=(G.diff==='H')?12:20;
+  G.lives=(G.diff==='H')?6:10;
   G.wave=0; G.kills=0; G.score=0; G.speedMult=1;
   G.buildType=null; G.selected=null; G.newRecord=false;
   G.waveActive=false; G.intermission=6;
@@ -685,7 +693,7 @@ mapCanvas.width=VW; mapCanvas.height=MAP_H;
   var rnd2=lcg(777);
   var spawnIdx=SPAWN_CY*COLS+SPAWN_CX, exitIdx=EXIT_CY*COLS+EXIT_CX;
   var placed=0, guard=0;
-  while(placed<16&&guard<300){
+  while(placed<10&&guard<300){
     guard++;
     cx=(rnd2()*COLS)|0; cy=(rnd2()*ROWS)|0;
     var idx=cy*COLS+cx;
@@ -699,23 +707,26 @@ mapCanvas.width=VW; mapCanvas.height=MAP_H;
 var F={text:'bold 14px monospace',small:'bold 12px monospace',big:'bold 26px monospace',huge:'bold 32px monospace'};
 function centerText(g,txt,y){ var w=g.measureText(txt).width; g.fillText(txt,VW/2-w/2,y); }
 function panel(g,l,t,r,b){
-  g.fillStyle='rgba(18,26,38,0.902)';
+  g.fillStyle='rgba(16,24,40,0.933)';
   g.fillRect(l,t,r-l,b-t);
-  g.fillStyle='#4A90D9';
-  g.fillRect(l,t,r-l,2);
+  g.fillStyle='#060A12';
+  g.fillRect(l,b-2,r-l,2);
 }
-function drawButton(g,id,l,t,r,b,label,sel,en){
+function drawButton(g,id,l,t,r,b,label,sel,en,tint){
   if(en===undefined) en=true;
   G.buttons[id]=[l,t,r,b];
-  g.fillStyle=(!en)?'#1A2430':(sel?'#2E5A78':'#223042');
+  g.fillStyle=(!en)?'#161E2C':(tint!==undefined?tint:(sel?'#2E6FDB':'#1E2C42'));
   g.fillRect(l,t,r-l,b-t);
+  // feuille du bas pour du relief
+  g.fillStyle=(!en)?'#0C121C':(tint!==undefined?'#1E7A38':(sel?'#1C4A99':'#121C2C'));
+  g.fillRect(l,b-4,r-l,4);
   g.lineWidth=2;
-  g.strokeStyle=sel?'#4FC3F7':(en?'#5A7898':'#2A3848');
-  g.strokeRect(l+1,t+1,r-l-2,b-t-2);
+  g.strokeStyle=(!en)?'#2A3848':(tint!==undefined?'#9BE8A8':(sel?'#8FC3FF':'#4F8CFF'));
+  g.strokeRect(l+1,t+1,r-l-2,b-t-3);
   g.font=F.text;
-  g.fillStyle=en?'#FFFFFF':'#607080';
+  g.fillStyle=(!en)?'#607080':((tint!==undefined||sel)?'#FFFFFF':'#DDE8F5');
   var w=g.measureText(label).width;
-  g.fillText(label,(l+r)/2-w/2,(t+b)/2+5);
+  g.fillText(label,(l+r)/2-w/2,(t+b)/2+3);
 }
 function drawSpawnNexus(g){
   var px=SPAWN_CX*CELL, py=SPAWN_CY*CELL;
@@ -734,9 +745,9 @@ function drawTurrets(g){
     g.drawImage(SPR(t.type.base),bx,by,CELL,CELL);
     g.save();
     var rec=(t.recoil||0)*3;
-    g.translate(t.x-Math.cos(t.angle)*rec,t.y+3-Math.sin(t.angle)*rec);
+    g.translate(t.x-Math.cos(t.angle)*rec,t.y+4-Math.sin(t.angle)*rec);
     g.rotate(t.angle+Math.PI/2);
-    g.drawImage(SPR(t.type.head),-16,-24,32,32);
+    g.drawImage(SPR(t.type.head),-CELL/2,-CELL*0.75,CELL,CELL);
     g.restore();
     if(t.level>1){
       g.fillStyle='#F4C542';
@@ -836,50 +847,71 @@ function drawFx(g){
   }
 }
 function drawHud(g){
-  panel(g,0,MAP_H,VW,VH);
-  g.font=F.text; g.fillStyle='#FFFFFF';
-  g.drawImage(SPR('piece'),6,9,10,10);
-  g.fillText(String(G.gold),20,20);
-  g.drawImage(SPR('coeur'),58,7,14,14);
-  g.fillText(String(G.lives),76,20);
+  var vw=VIEWW, vh=VH;
+  var safe=24;   // marge securisee : coins arrondis de l'ecran
+  var btnTop=vh-84, btnBot=vh-6;
+  panel(g,0,MAP_H,vw,vh);
+  // bandeau informations en haut (une seule ligne, sans fond, loin des coins)
+  g.font=F.text; g.fillStyle='#FFD54A';
+  g.drawImage(SPR('piece'),safe+6,9,10,10);
+  g.fillText(String(G.gold),safe+20,20);
+  g.fillStyle='#FF7A7A';
+  g.drawImage(SPR('coeur'),safe+58,7,14,14);
+  g.fillText(String(G.lives),safe+76,20);
+  g.fillStyle='#FFFFFF';
   var waveTxt=(G.mode==='W50')?('VAGUE '+G.wave+'/50'):('VAGUE '+G.wave);
   var scoreTxt='SCORE '+G.score;
   var ww=g.measureText(waveTxt).width, sw=g.measureText(scoreTxt).width;
-  g.fillText(waveTxt,VW-6-ww,20);
-  g.fillText(scoreTxt,VW-6-ww-10-sw,20);
+  g.fillText(waveTxt,vw-safe-6-ww,20);
+  g.fillText(scoreTxt,vw-safe-6-ww-10-sw,20);
+  // boutique (boutons elargis, marge securisee a gauche)
   var i;
+  var shopEnd=safe+4+TTYPE.length*80;
   for(i=0;i<TTYPE.length;i++){
     var t=TTYPE[i];
-    var l=4+i*58, top=MAP_H+4, r=l+54, bot=top+88;
+    var l=safe+4+i*80, top=btnTop, r=l+72, bot=btnBot;
     drawButton(g,'shop'+i,l,top,r,bot,'',G.buildType===t,(G.gold>=t.cost)||G.buildType===t);
-    g.drawImage(SPR(t.base),l+11,top+6,32,32);
-    g.drawImage(SPR(t.head),l+11,top+2,32,32);
+    // sprites dessines sans deformation, centres avec une marge
+    var spx=l+36, spy=top+20;
+    var base=SPR(t.base), scB=Math.min(30/base.width,30/base.height);
+    var wb=base.width*scB, hb=base.height*scB;
+    g.drawImage(base,spx-wb/2,spy-hb/2,wb,hb);
+    var head=SPR(t.head), scH=Math.min(30/head.width,30/head.height);
+    var wh=head.width*scH, hh=head.height*scH;
+    g.drawImage(head,spx-wh/2,spy-hh/2-2,wh,hh);
     g.font=F.small;
     g.fillStyle=(G.gold>=t.cost)?'#F4C542':'#FF7070';
     var costTxt=t.cost+'or';
-    g.fillText(costTxt,(l+r)/2-g.measureText(costTxt).width/2,top+54);
+    g.fillText(costTxt,(l+r)/2-g.measureText(costTxt).width/2,top+50);
     g.fillStyle='#9AB0C8';
-    g.fillText(t.nom,(l+r)/2-g.measureText(t.nom).width/2,top+74);
+    g.fillText(t.nom,(l+r)/2-g.measureText(t.nom).width/2,top+70);
   }
-  var nwL=240, nwR=352, nwT=MAP_H+4, nwB=nwT+88;
+  // vague suivante / vitesse / pause : cluster a droite, marge securisee
+  var pauseR=vw-safe, pauseL=pauseR-52;
+  var speedR=pauseL-8, speedL=speedR-56;
+  var waveR=speedL-8, waveL=waveR-120;
   if(G.waveActive){
-    drawButton(g,'noop',nwL,nwT,nwR,nwB,'VAGUE '+G.wave,false,false);
+    drawButton(g,'noop',waveL,btnTop,waveR,btnBot,'VAGUE '+G.wave,false,false);
   } else {
-    drawButton(g,'next',nwL,nwT,nwR,nwB,'VAGUE '+(G.wave+1),false);
+    drawButton(g,'next',waveL,btnTop,waveR,btnBot,'VAGUE '+(G.wave+1),false,true,'#2FA84F');
     g.font=F.small; g.fillStyle='#F4C542';
     var s=(G.intermission|0)+'s (+'+((G.intermission*1.5)|0)+'or)';
-    g.fillText(s,(nwL+nwR)/2-g.measureText(s).width/2,nwT+66);
+    g.fillText(s,(waveL+waveR)/2-g.measureText(s).width/2,btnTop+66);
   }
-  drawButton(g,'speed',356,MAP_H+4,400,MAP_H+92,'x'+G.speedMult,G.speedMult>1);
-  G.buttons['pause']=[756,MAP_H+4,796,MAP_H+92];
+  drawButton(g,'speed',speedL,btnTop,speedR,btnBot,'x'+G.speedMult,G.speedMult>1);
+  G.buttons['pause']=[pauseL,btnTop,pauseR,btnBot];
   g.fillStyle='#8E3030';
-  g.fillRect(756,MAP_H+4,40,88);
+  g.fillRect(pauseL,btnTop,pauseR-pauseL,btnBot-btnTop);
   g.lineWidth=2; g.strokeStyle='#C25B5B';
-  g.strokeRect(757,MAP_H+5,38,86);
+  g.strokeRect(pauseL+1,btnTop+1,pauseR-pauseL-2,btnBot-btnTop-2);
   g.font=F.text; g.fillStyle='#FFFFFF';
-  g.fillText('II',776-g.measureText('II').width/2,MAP_H+53);
+  g.fillText('II',(pauseL+pauseR)/2-g.measureText('II').width/2,btnTop+43);
+  // panneau contextuel : textes centres entre la boutique et les boutons d'action
+  var cancelR=waveL-8, cancelL=cancelR-110;
+  var sellR=cancelR, sellL=sellR-110;
+  var upR=sellL-8, upL=upR-110;
+  var cxL=(shopEnd+cancelL)/2, cxS=(shopEnd+upL)/2, cxF=(shopEnd+waveL)/2;
   var sel=G.selected, bt=G.buildType;
-  var cxL=558, cxS=514, cxF=602;
   if(bt){
     g.font=F.text; g.fillStyle='#FFFFFF';
     var d1=bt.nom+': '+bt.desc;
@@ -890,7 +922,7 @@ function drawHud(g){
     g.fillStyle='#9AB0C8';
     var d3='Glissez pour construire';
     g.fillText(d3,cxL-g.measureText(d3).width/2,MAP_H+70);
-    drawButton(g,'cancel',664,MAP_H+22,752,MAP_H+62,'ANNULER',false);
+    drawButton(g,'cancel',cancelL,btnTop+24,cancelR,btnTop+64,'ANNULER',false);
   } else if(sel){
     g.font=F.text; g.fillStyle='#FFFFFF';
     var s1=sel.type.nom+' Nv.'+sel.level;
@@ -903,12 +935,12 @@ function drawHud(g){
     g.fillText(s3,cxS-g.measureText(s3).width/2,MAP_H+70);
     if(sel.level<3){
       var c=upgradeCost(sel);
-      drawButton(g,'upgrade',576,MAP_H+20,664,MAP_H+72,'UP '+c,false,G.gold>=c);
+      drawButton(g,'upgrade',upL,btnTop+20,upR,btnTop+68,'UP '+c,false,G.gold>=c);
     } else {
       g.fillStyle='#9AB0C8';
       g.fillText('MAX',cxS-g.measureText('MAX').width/2,MAP_H+50);
     }
-    drawButton(g,'sell',668,MAP_H+20,752,MAP_H+72,'VENDRE',false);
+    drawButton(g,'sell',sellL,btnTop+20,sellR,btnTop+68,'VENDRE',false);
   } else {
     g.font=F.small; g.fillStyle='#9AB0C8';
     var h1='Choisissez une tourelle';
@@ -920,7 +952,7 @@ function drawHud(g){
     g.font=F.text;
     g.fillStyle=withAlpha(G.msgColor,Math.min(1,G.msgT));
     var mw=g.measureText(G.msg).width;
-    g.fillText(G.msg,VW/2-mw/2,92);
+    g.fillText(G.msg,vw/2-mw/2,92);
   }
 }
 // ---- Material Design 3 (theme sombre, tons bleus) ----
@@ -946,63 +978,167 @@ function segmented(g,l,t,r,b,opts,current){
     var isSel=(current===opts[i][2]);
     if(isSel){
       rrect(g,sl+3,t+3,w-6,b-t-6,19);
-      g.fillStyle=M3.secContainer; g.fill();
+      g.fillStyle='#2E6FDB'; g.fill();
     }
     if(i>0&&!(current===opts[i-1][2])&&!isSel){
       g.strokeStyle=M3.outline; g.lineWidth=1;
       g.beginPath(); g.moveTo(sl,t+10); g.lineTo(sl,b-10); g.stroke();
     }
     g.font=M3F.btn;
-    g.fillStyle=isSel?M3.onSecContainer:M3.onSurfaceVar;
+    g.fillStyle=isSel?'#FFFFFF':'#B9C6D8';
     var label=(isSel?'\u2713 ':'')+opts[i][1];
     g.fillText(label,sl+w/2-g.measureText(label).width/2,(t+b)/2+5);
   }
 }
 function renderTitle(g){
-  g.drawImage(mapCanvas,0,0);
-  g.fillStyle=M3.surface;
+  // ciel degrade + etoiles (pixel art)
+  var sky=['#0D1B2E','#142244','#1B1A4A','#261248'];
+  var bandH=VH/sky.length;
+  for(var i=0;i<sky.length;i++){ g.fillStyle=sky[i]; g.fillRect(0,i*bandH,VW,bandH+1); }
+  var rnd=lcg(7), si;
+  for(si=0;si<50;si++){
+    var sx=rnd()*(VW-2), sy=rnd()*(VH*0.6);
+    g.fillStyle=(si%3===0)?'#FFE9A8':'#BFD4FF';
+    g.fillRect(sx,sy,2,2);
+  }
+  // scene de bataille en arriere-plan (sprites du jeu)
+  var gy=268;   // horizon
+  // montagnes lointaines, deux tons
+  var mx=0, mi=0;
+  while(mx<VW){
+    var wM=56+((rnd()*56)|0), hM=26+((rnd()*34)|0);
+    g.fillStyle=(mi%2===0)?'#1C1533':'#251B45';
+    var xx=mx;
+    while(xx<mx+wM&&xx<VW){
+      var t2=1-Math.abs((xx-mx)/wM-0.5)*2;
+      g.fillRect(xx,gy-hM*t2,4,gy-(gy-hM*t2));
+      xx+=4;
+    }
+    mx+=wM*0.65; mi++;
+  }
+  // champ en herbe : bande inferieure de la texture de la carte
+  var groundH=Math.min(VH-gy,mapCanvas.height);
+  g.drawImage(mapCanvas,0,mapCanvas.height-groundH,mapCanvas.width,groundH,0,gy,VW,groundH*(VW/mapCanvas.width));
+  g.fillStyle='rgba(16,20,24,0.22)';
+  g.fillRect(0,gy,VW,VH-gy);
+  function spr(name,x,y,s){
+    var b=SPR(name), w=b.width*s, hh=b.height*s;
+    g.drawImage(b,x-w/2,y-hh,w,hh);
+  }
+  function turret(type,x,y,s){
+    var base=SPR('base'+type), w=48*s;
+    g.drawImage(base,x-w/2,y-w,w,w);
+    g.drawImage(SPR('head'+type),x-w/2,y-w,w,w);
+  }
+  function boom(x,y,s){
+    g.fillStyle='#FF7043';
+    g.fillRect(x-8*s,y-2*s,16*s,4*s); g.fillRect(x-2*s,y-8*s,4*s,16*s);
+    g.fillStyle='#FFD54A';
+    g.fillRect(x-4*s,y-4*s,8*s,8*s);
+    g.fillStyle='#FFFFFF';
+    g.fillRect(x-2*s,y-2*s,4*s,4*s);
+  }
+  function fx(f){ return f*VW; }
+  // decor naturel
+  spr('arbre',fx(0.13),gy+66,2.2);
+  spr('rocher',fx(0.30),gy+58,2.0);
+  spr('buisson',fx(0.68),gy+62,2.0);
+  spr('arbre',fx(0.91),gy+60,1.8);
+  spr('buisson',fx(0.45),gy+102,1.6);
+  // portail ennemi a gauche, nexus a defendre a droite
+  spr('portail',fx(0.05),gy+84,2.4);
+  spr('nexus',fx(0.95),gy+84,2.4);
+  // les quatre tourelles en position de defense
+  turret(1,fx(0.20),gy+96,1.4);
+  turret(2,fx(0.33),gy+78,1.2);
+  turret(3,fx(0.70),gy+80,1.2);
+  turret(4,fx(0.84),gy+98,1.4);
+  // vagues ennemies qui avancent vers le nexus
+  spr('melee',fx(0.44),gy+92,2.2);
+  spr('momie',fx(0.50),gy+84,2.0);
+  spr('minotaure',fx(0.56),gy+94,2.2);
+  spr('valkyrie',fx(0.62),gy+82,2.0);
+  spr('caster',fx(0.52),gy+112,2.2);
+  spr('magerunes',fx(0.60),gy+118,2.0);
+  // dragons en vol
+  spr('dragon1',fx(0.47),gy-14,2.2);
+  spr('dragon2',fx(0.66),gy-22,2.0);
+  // projectiles en vol
+  spr('bolt',fx(0.27),gy+40,1.6);
+  spr('bolt',fx(0.36),gy+52,1.6);
+  spr('venin',fx(0.40),gy+66,1.6);
+  spr('obus',fx(0.76),gy-18,1.6);
+  // impacts et flash de tir
+  boom(fx(0.53),gy+74,1.4);
+  boom(fx(0.58),gy+58,1.0);
+  boom(fx(0.20),gy+38,0.7);
+  // eclair de la bobine orage vers le dragon
+  g.lineWidth=2; g.strokeStyle='#5FF2FF';
+  g.beginPath();
+  var lx=fx(0.84), ly=gy+34, k=0;
+  g.moveTo(lx,ly);
+  while(ly>gy-30&&k<6){
+    var nx2=lx+(fx(0.66)-lx)*0.3+(rnd()-0.5)*14;
+    var ny2=ly+(gy-30-ly)*0.3;
+    g.lineTo(nx2,ny2);
+    lx=nx2; ly=ny2; k++;
+  }
+  g.stroke();
+  // assombrit legerement pour la lisibilite du titre
+  g.fillStyle='rgba(16,20,32,0.32)';
   g.fillRect(0,0,VW,VH);
-  g.drawImage(SPR('nexus'),364,26,72,72);
+  var cx=VW/2;
+  g.drawImage(SPR('nexus'),cx-36,26,72,72);
+  // titre dore avec ombre
   g.font=M3F.title;
-  g.fillStyle=M3.primary; centerText(g,'PIXEL RIFT',136);
-  g.fillStyle=M3.gold; centerText(g,'DEFENCE',174);
-  g.font=M3F.sub; g.fillStyle=M3.onSurfaceVar;
+  g.fillStyle='#0A0A14';
+  g.fillText('PIXEL RIFT',cx-g.measureText('PIXEL RIFT').width/2+3,139);
+  g.fillText('DEFENCE',cx-g.measureText('DEFENCE').width/2+3,177);
+  g.fillStyle='#F4C542';
+  g.fillText('PIXEL RIFT',cx-g.measureText('PIXEL RIFT').width/2,136);
+  g.fillStyle='#FFDE7A';
+  g.fillText('DEFENCE',cx-g.measureText('DEFENCE').width/2,174);
+  g.font=M3F.sub; g.fillStyle='#CAC4D0';
   centerText(g,'Defendez le nexus des vagues ennemies',206);
-  g.font=M3F.small; g.fillStyle=M3.outline;
+  g.font=M3F.small; g.fillStyle='#938F99';
   centerText(g,'Les tourelles bloquent le chemin. Les dragons volent !',228);
-  segmented(g,220,244,580,288,[['mode50','50 VAGUES','W50'],['modeEnd','INFINI','END']],G.mode);
-  segmented(g,220,300,580,344,[['diffN','NORMAL','N'],['diffH','DIFFICILE','H']],G.diff);
-  // bouton principal rempli (filled button M3)
-  G.buttons['start']=[300,362,500,414];
-  rrect(g,300,362,200,52,26);
-  g.fillStyle=M3.primary; g.fill();
-  g.font=M3F.cta; g.fillStyle=M3.onPrimary;
+  segmented(g,cx-180,244,cx+180,288,[['mode50','50 VAGUES','W50'],['modeEnd','INFINI','END']],G.mode);
+  segmented(g,cx-180,300,cx+180,344,[['diffN','NORMAL','N'],['diffH','DIFFICILE','H']],G.diff);
+  // bouton principal rempli (vert vif, avec relief)
+  G.buttons['start']=[cx-100,362,cx+100,414];
+  rrect(g,cx-100,366,200,52,26); g.fillStyle='#1E8F30'; g.fill();
+  rrect(g,cx-100,362,200,52,26); g.fillStyle='#3DDC55'; g.fill();
+  g.lineWidth=2; g.strokeStyle='#A6FFB0';
+  rrect(g,cx-98,364,196,48,24); g.stroke();
+  g.font=M3F.cta; g.fillStyle='#06380F';
   var jt='JOUER';
-  g.fillText(jt,400-g.measureText(jt).width/2,395);
-  // puce record (assist chip M3)
+  g.fillText(jt,cx-g.measureText(jt).width/2,395);
+  // puce record (assist chip)
   g.font=M3F.chip;
   if(SaveData.bestScore>0){
     var rec='Record : '+SaveData.bestScore+' points  \u00b7  vague '+SaveData.bestWave;
     var rw=g.measureText(rec).width+28;
-    rrect(g,400-rw/2,426,rw,32,16);
-    g.strokeStyle=M3.outline; g.lineWidth=1; g.stroke();
-    g.fillStyle=M3.onSecContainer;
-    g.fillText(rec,400-g.measureText(rec).width/2,447);
-    g.font=M3F.small; g.fillStyle=M3.credit;
+    rrect(g,cx-rw/2,426,rw,32,16);
+    g.strokeStyle='#938F99'; g.lineWidth=1; g.stroke();
+    g.fillStyle='#D8E2FF';
+    g.fillText(rec,cx-g.measureText(rec).width/2,447);
+    g.font=M3F.small; g.fillStyle='#6E8298';
     centerText(g,'Hommage pixel art non-officiel a LoL: Turret Defence (2009)',474);
   } else {
-    g.fillStyle=M3.credit;
+    g.fillStyle='#6E8298';
     centerText(g,'Hommage pixel art non-officiel a LoL: Turret Defence (2009)',460);
   }
 }
 function renderPause(g){
-  g.fillStyle='rgba(0,0,0,0.627)';
+  g.fillStyle='rgba(16,24,40,0.70)';
   g.fillRect(0,0,VW,VH);
-  g.font=F.huge; g.fillStyle='#FFFFFF';
-  centerText(g,'PAUSE',170);
-  drawButton(g,'resume',300,210,500,260,'REPRENDRE',true);
-  drawButton(g,'restart',300,270,500,320,'RECOMMENCER',false);
-  drawButton(g,'menu',300,330,500,380,'MENU',false);
+  g.font=F.huge;
+  g.fillStyle='#0A0A14'; centerText(g,'PAUSE',173);
+  g.fillStyle='#FFFFFF'; centerText(g,'PAUSE',170);
+  var cx=VW/2;
+  drawButton(g,'resume',cx-100,210,cx+100,260,'REPRENDRE',true);
+  drawButton(g,'restart',cx-100,270,cx+100,320,'RECOMMENCER',false);
+  drawButton(g,'menu',cx-100,330,cx+100,380,'MENU',false);
 }
 function renderEnd(g,victory){
   g.fillStyle='rgba(8,12,20,0.753)';
@@ -1023,13 +1159,34 @@ function renderEnd(g,victory){
     g.font=F.small; g.fillStyle='#9AB0C8';
     centerText(g,'Record : '+SaveData.bestScore+' points (vague '+SaveData.bestWave+')',302);
   }
-  drawButton(g,'restart',300,325,500,380,'REJOUER',true);
-  drawButton(g,'menu',300,390,500,445,'MENU',false);
+  var cx=VW/2;
+  drawButton(g,'restart',cx-100,325,cx+100,380,'REJOUER',true);
+  drawButton(g,'menu',cx-100,390,cx+100,445,'MENU',false);
 }
 function render(g){
   G.buttons={};
-  if(G.screen===SCREEN.TITLE){ renderTitle(g); return; }
+  var offX=(VIEWW-VW)/2;
+  if(G.screen===SCREEN.TITLE){
+    g.save(); g.translate(offX,0); renderTitle(g); g.restore(); return;
+  }
+  // marges laterales : damier sombre decoratif (aucune bande noire)
+  g.fillStyle='#131A0E';
+  g.fillRect(0,0,VIEWW,VH);
+  if(offX>0.5){
+    g.fillStyle='#1A2313';
+    var gx=0, col=0;
+    while(gx<offX-0.5){
+      for(var row=0;row<ROWS;row++){
+        if((col+row)%2===0){
+          g.fillRect(gx,row*CELL,CELL,CELL);
+          g.fillRect(VIEWW-gx-CELL,row*CELL,CELL,CELL);
+        }
+      }
+      gx+=CELL; col++;
+    }
+  }
   g.save();
+  g.translate(offX,0);
   if(G.shake>0){
     var s=G.shake*6;
     g.translate((Math.random()-0.5)*s,(Math.random()-0.5)*s);
@@ -1043,9 +1200,9 @@ function render(g){
   drawFx(g);
   g.restore();
   drawHud(g);
-  if(G.screen===SCREEN.PAUSED) renderPause(g);
-  if(G.screen===SCREEN.GAMEOVER) renderEnd(g,false);
-  if(G.screen===SCREEN.VICTORY) renderEnd(g,true);
+  if(G.screen===SCREEN.PAUSED){ g.save(); g.translate(offX,0); renderPause(g); g.restore(); }
+  if(G.screen===SCREEN.GAMEOVER){ g.save(); g.translate(offX,0); renderEnd(g,false); g.restore(); }
+  if(G.screen===SCREEN.VICTORY){ g.save(); g.translate(offX,0); renderEnd(g,true); g.restore(); }
 }
 
 // ---------------------------------------------------------------- entrees
@@ -1059,8 +1216,9 @@ function touchDown(x,y){
     }
   }
   if(G.screen!==SCREEN.PLAYING) return;
-  if(y<MAP_H){
-    var cx=(x/CELL)|0, cy=(y/CELL)|0;
+  var offX=(VIEWW-VW)/2, wx=x-offX;
+  if(wx>=0&&y<MAP_H){
+    var cx=(wx/CELL)|0, cy=(y/CELL)|0;
     if(cx>=0&&cy>=0&&cx<COLS&&cy<ROWS){
       var idx=cy*COLS+cx;
       var t=G.occupied[idx];
@@ -1078,7 +1236,9 @@ function touchMove(x,y){
     var b=G.buttons[id];
     if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]) return;
   }
-  var cx=(x/CELL)|0, cy=(y/CELL)|0;
+  var offX=(VIEWW-VW)/2, wx=x-offX;
+  if(wx<0) return;
+  var cx=(wx/CELL)|0, cy=(y/CELL)|0;
   tryBuild(cx,cy,false);
 }
 function onButton(id){
@@ -1118,20 +1278,22 @@ var ctx=canvas.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 var RS=1;
 function fit(){
-  var s=Math.min(window.innerWidth/VW,window.innerHeight/VH);
-  canvas.style.width=(VW*s)+'px';
-  canvas.style.height=(VH*s)+'px';
+  // hauteur virtuelle fixe (VH), largeur suivant le ratio reel de l'ecran
+  // -> le terrain (grille) remplit toute la largeur, plus de bandes noires
   var dpr=window.devicePixelRatio||1;
-  canvas.width=Math.max(1,Math.round(VW*s*dpr));
-  canvas.height=Math.max(1,Math.round(VH*s*dpr));
-  RS=canvas.width/VW;
+  canvas.style.width=window.innerWidth+'px';
+  canvas.style.height=window.innerHeight+'px';
+  canvas.width=Math.max(1,Math.round(window.innerWidth*dpr));
+  canvas.height=Math.max(1,Math.round(window.innerHeight*dpr));
+  RS=canvas.height/VH;
+  VIEWW=canvas.width/RS;
   ctx.imageSmoothingEnabled=false;
 }
 window.addEventListener('resize',fit);
 fit();
 function toVirtual(cx,cy){
   var r=canvas.getBoundingClientRect();
-  return [(cx-r.left)*VW/r.width,(cy-r.top)*VH/r.height];
+  return [(cx-r.left)*VIEWW/r.width,(cy-r.top)*VH/r.height];
 }
 var mouseDown=false;
 canvas.addEventListener('mousedown',function(e){
