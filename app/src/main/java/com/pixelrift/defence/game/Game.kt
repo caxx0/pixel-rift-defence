@@ -1070,7 +1070,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any, cols: Int) {
                 else -> e.type.sprite
             }
             val bmp = PixelArt.get(name)
-            val sc = if (name == "melee" || name == "caster" || name == "super" || name == "dragon1" || name == "dragon2") 1f else 2f
+            val sc = if (name == "melee" || name == "caster" || name == "super" || name == "dragon1" || name == "dragon2" || name == "minotaure" || name == "momie" || name == "pyromancienne" || name == "valkyrie" || name == "maitrelame" || name == "magerunes") 1f else 2f
             val w = bmp.width * sc
             val h = bmp.height * sc
             if (e.type.flying) {
@@ -1114,7 +1114,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any, cols: Int) {
                 else -> "obus"
             }
             val bmp = PixelArt.get(name)
-            val sc = if (name == "melee" || name == "caster" || name == "super" || name == "dragon1" || name == "dragon2") 1f else 2f
+            val sc = if (name == "melee" || name == "caster" || name == "super" || name == "dragon1" || name == "dragon2" || name == "minotaure" || name == "momie" || name == "pyromancienne" || name == "valkyrie" || name == "maitrelame" || name == "magerunes") 1f else 2f
             val w = bmp.width * sc
             val h = bmp.height * sc
             c.drawBitmap(bmp, null, RectF(p.x - w / 2f, p.y - h / 2f, p.x + w / 2f, p.y + h / 2f), pBitmap)
