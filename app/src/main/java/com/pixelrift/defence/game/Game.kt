@@ -18,20 +18,22 @@ import kotlin.random.Random
  * "champ ouvert" (les tourelles bloquent les unités au sol, il faut bâtir
  * un labyrinthe ; les dragons volent au-dessus).
  */
-class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
+class Game(@Suppress("UNUSED_PARAMETER") view: Any, cols: Int) {
+
+    // grille adaptee au ratio de l'ecran : le terrain remplit toute la largeur
+    val COLS = cols
+    val VW = COLS * CELL
+    val EXIT_CX = COLS - 1
 
     companion object {
-        const val VW = 800
         const val VH = 480
-        const val CELL = 32
-        const val COLS = 25
-        const val ROWS = 12
+        const val CELL = 44
+        const val ROWS = 9
         const val MAP_H = ROWS * CELL
 
         const val SPAWN_CX = 0
-        const val SPAWN_CY = 5
-        const val EXIT_CX = COLS - 1
-        const val EXIT_CY = 5
+        const val SPAWN_CY = 4
+        const val EXIT_CY = 4
 
         const val INF = Int.MAX_VALUE / 4
 
@@ -55,17 +57,17 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         val desc: String
     ) {
         BASTION("Bastion", 10, intArrayOf(15, 30),
-            floatArrayOf(7f, 12f, 20f), floatArrayOf(1.2f, 1.3f, 1.4f), floatArrayOf(112f, 123f, 133f),
+            floatArrayOf(7f, 12f, 20f), floatArrayOf(1.2f, 1.3f, 1.4f), floatArrayOf(56f, 61f, 66f),
             "tb1", "th1", "Tir rapide"),
         VENIN("Venin", 20, intArrayOf(30, 60),
-            floatArrayOf(4f, 6f, 9f), floatArrayOf(1.0f, 1.05f, 1.1f), floatArrayOf(112f, 120f, 128f),
-            "tb4", "th4", "Poison"),
+            floatArrayOf(4f, 6f, 9f), floatArrayOf(1.0f, 1.05f, 1.1f), floatArrayOf(56f, 60f, 64f),
+            "tb2", "th2", "Poison"),
         MORTIER("Mortier", 50, intArrayOf(60, 110),
-            floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(160f, 171f, 181f),
+            floatArrayOf(16f, 26f, 42f), floatArrayOf(0.55f, 0.6f, 0.65f), floatArrayOf(80f, 85f, 90f),
             "tb3", "th3", "Zone + ralentit"),
         ORAGE("Orage", 100, intArrayOf(120, 220),
-            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(140f, 149f, 160f),
-            "tb2", "th2", "Eclair chainé")
+            floatArrayOf(18f, 28f, 42f), floatArrayOf(0.75f, 0.8f, 0.85f), floatArrayOf(70f, 74f, 80f),
+            "tb4", "th4", "Eclair chainé")
     }
 
     enum class EType(
@@ -79,14 +81,14 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     ) {
         MELEE("melee", 26, 42f, 3, 1, 0, false),
         CASTER("caster", 20, 48f, 4, 1, 0, false),
-        SUPER("super", 210, 30f, 15, 2, 3, false),
-        DRAGON("dragon", 120, 58f, 14, 2, 0, true),
-        MINOTAURE("minotaure", 700, 24f, 80, 5, 5, false),
-        MOMIE("momie", 700, 26f, 80, 5, 4, false),
-        PYROMANCIENNE("pyromancienne", 700, 25f, 80, 5, 3, false),
-        VALKYRIE("valkyrie", 700, 30f, 90, 5, 3, true),
-        MAITRELAME("maitrelame", 700, 34f, 80, 5, 4, false),
-        MAGERUNES("magerunes", 700, 24f, 80, 5, 5, false)
+        SUPER("super", 210, 30f, 15, 1, 3, false),
+        DRAGON("dragon", 120, 58f, 14, 1, 0, true),
+        MINOTAURE("minotaure", 700, 24f, 80, 1, 5, false),
+        MOMIE("momie", 700, 26f, 80, 1, 4, false),
+        PYROMANCIENNE("pyromancienne", 700, 25f, 80, 1, 3, false),
+        VALKYRIE("valkyrie", 700, 30f, 90, 1, 3, true),
+        MAITRELAME("maitrelame", 700, 34f, 80, 1, 4, false),
+        MAGERUNES("magerunes", 700, 24f, 80, 1, 5, false)
     }
 
     class Enemy(val type: EType, x: Float, y: Float, val hpMax: Int) {
@@ -163,7 +165,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     var diff = Diff.NORMAL
 
     var gold = 60
-    var lives = 20
+    var lives = 10
     var wave = 0
     var kills = 0
     var score = 0
@@ -280,7 +282,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         enemies.clear(); turrets.clear(); projectiles.clear(); fx.clear()
         java.util.Arrays.fill(occupied, null)
         gold = 60
-        lives = if (diff == Diff.HARD) 12 else 20
+        lives = if (diff == Diff.HARD) 6 else 10
         wave = 0; kills = 0; score = 0
         speedMult = 1
         buildType = null; selected = null
@@ -1005,7 +1007,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         val exitIdx = EXIT_CY * COLS + EXIT_CX
         var placed = 0
         var guard = 0
-        while (placed < 16 && guard < 300) {
+        while (placed < 10 && guard < 300) {
             guard++
             val cx = rnd2.nextInt(COLS)
             val cy = rnd2.nextInt(ROWS)
@@ -1041,10 +1043,11 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             c.drawBitmap(PixelArt.get(t.type.base), null, RectF(bx, by, bx + CELL, by + CELL), pBitmap)
             c.save()
             val rec = t.recoil * 3f
-            c.translate(t.x - cos(t.angle) * rec, t.y + 3f - sin(t.angle) * rec)
+            c.translate(t.x - cos(t.angle) * rec, t.y + 4f - sin(t.angle) * rec)
             val deg = Math.toDegrees(t.angle.toDouble()).toFloat() + 90f
             c.rotate(deg)
-            c.drawBitmap(PixelArt.get(t.type.head), null, RectF(-16f, -24f, 16f, 8f), pBitmap)
+            c.drawBitmap(PixelArt.get(t.type.head), null,
+                RectF(-CELL / 2f, -CELL * 0.75f, CELL / 2f, CELL * 0.25f), pBitmap)
             c.restore()
             if (t.level > 1) {
                 pFill.style = Paint.Style.FILL
@@ -1087,7 +1090,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             c.save()
             c.translate(e.x, e.y + bob)
             c.scale(if (e.face < 0f) -1f else 1f, 1f)
-            if (tilt != 0f) c.rotate(Math.toDegrees(tilt.toDouble()), 0f, h / 2f)
+            if (tilt != 0f) c.rotate(Math.toDegrees(tilt.toDouble()).toFloat(), 0f, h / 2f)
             c.drawBitmap(bmp, null, RectF(-w / 2f, -h / 2f, w / 2f, h / 2f), pBitmap)
             c.restore()
             if (e.hp < e.hpMax) {
@@ -1178,112 +1181,148 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
     private fun panel(c: Canvas, l: Float, t: Float, r: Float, b: Float) {
         pFill.style = Paint.Style.FILL
-        pFill.color = 0xE6121A26.toInt()
+        pFill.color = 0xEE101828.toInt()
         c.drawRect(l, t, r, b, pFill)
-        pFill.color = 0xFF4A90D9.toInt()
-        c.drawRect(l, t, r, t + 2f, pFill)
+        pFill.color = 0xFF060A12.toInt()
+        c.drawRect(l, b - 2f, r, b, pFill)
     }
 
-    private fun drawButton(c: Canvas, b: MutableMap<String, RectF>, id: String, l: Float, t: Float, r: Float, bo: Float, label: String, selectedBtn: Boolean, enabled: Boolean = true) {
+    private fun drawButton(c: Canvas, b: MutableMap<String, RectF>, id: String, l: Float, t: Float, r: Float, bo: Float, label: String, selectedBtn: Boolean, enabled: Boolean = true, tint: Int? = null) {
         b[id] = RectF(l, t, r, bo)
         pFill.style = Paint.Style.FILL
         pFill.color = when {
-            !enabled -> 0xFF1A2430.toInt()
-            selectedBtn -> 0xFF2E5A78.toInt()
-            else -> 0xFF223042.toInt()
+            !enabled -> 0xFF161E2C.toInt()
+            tint != null -> tint
+            selectedBtn -> 0xFF2E6FDB.toInt()
+            else -> 0xFF1E2C42.toInt()
         }
         c.drawRect(l, t, r, bo, pFill)
+        // feuille du bas pour du relief
+        pFill.color = when {
+            !enabled -> 0xFF0C121C.toInt()
+            tint != null -> 0xFF1E7A38.toInt()
+            selectedBtn -> 0xFF1C4A99.toInt()
+            else -> 0xFF121C2C.toInt()
+        }
+        c.drawRect(l, bo - 4f, r, bo, pFill)
         pStroke.style = Paint.Style.STROKE
         pStroke.strokeWidth = 2f
         pStroke.color = when {
-            selectedBtn -> 0xFF4FC3F7.toInt()
-            enabled -> 0xFF5A7898.toInt()
+            selectedBtn -> 0xFF8FC3FF.toInt()
+            tint != null -> 0xFF9BE8A8.toInt()
+            enabled -> 0xFF4F8CFF.toInt()
             else -> 0xFF2A3848.toInt()
         }
-        c.drawRect(l + 1f, t + 1f, r - 1f, bo - 1f, pStroke)
-        pText.color = if (enabled) Color.WHITE else 0xFF607080.toInt()
-        c.drawText(label, (l + r) / 2f - pText.measureText(label) / 2f, (t + bo) / 2f + 5f, pText)
+        c.drawRect(l + 1f, t + 1f, r - 1f, bo - 3f, pStroke)
+        pText.color = when {
+            !enabled -> 0xFF607080.toInt()
+            tint != null -> Color.WHITE
+            selectedBtn -> Color.WHITE
+            else -> 0xFFDDE8F5.toInt()
+        }
+        c.drawText(label, (l + r) / 2f - pText.measureText(label) / 2f, (t + bo) / 2f + 3f, pText)
         pText.color = Color.WHITE
     }
 
     private fun drawHud(c: Canvas, b: MutableMap<String, RectF>) {
         val vw = viewW
         val vh = viewH
-        val btnTop = vh - 92f
-        val btnBot = vh - 4f
+        val safe = 24f   // marge securisee : coins arrondis de l'ecran
+        val btnTop = vh - 84f
+        val btnBot = vh - 6f
         panel(c, 0f, MAP_H.toFloat(), vw, vh)
 
         // bandeau informations en haut de la carte (une seule ligne, sans fond,
-        // ancre aux bords de la carte)
-        val ml = offX
-        val mr = offX + VW
+        // inscrit loin des coins arrondis)
+        pText.color = 0xFFFFD54A.toInt()
+        c.drawBitmap(PixelArt.get("piece"), null, RectF(safe + 6f, 9f, safe + 16f, 19f), pBitmap)
+        c.drawText("$gold", safe + 20f, 20f, pText)
+        pText.color = 0xFFFF7A7A.toInt()
+        c.drawBitmap(PixelArt.get("coeur"), null, RectF(safe + 58f, 7f, safe + 72f, 21f), pBitmap)
+        c.drawText("$lives", safe + 76f, 20f, pText)
         pText.color = Color.WHITE
-        c.drawBitmap(PixelArt.get("piece"), null, RectF(ml + 6f, 9f, ml + 16f, 19f), pBitmap)
-        c.drawText("$gold", ml + 20f, 20f, pText)
-        c.drawBitmap(PixelArt.get("coeur"), null, RectF(ml + 58f, 7f, ml + 72f, 21f), pBitmap)
-        c.drawText("$lives", ml + 76f, 20f, pText)
         val waveTxt = if (mode == Mode.WAVES50) "VAGUE $wave/50" else "VAGUE $wave"
         val scoreTxt = "SCORE $score"
         val waveW = pText.measureText(waveTxt)
         val scoreW = pText.measureText(scoreTxt)
-        c.drawText(waveTxt, mr - 6f - waveW, 20f, pText)
-        c.drawText(scoreTxt, mr - 6f - waveW - 10f - scoreW, 20f, pText)
+        c.drawText(waveTxt, vw - safe - 6f - waveW, 20f, pText)
+        c.drawText(scoreTxt, vw - safe - 6f - waveW - 10f - scoreW, 20f, pText)
 
-        // boutique
+        // boutique (boutons elargis, marge securisee a gauche)
+        val shopEnd = safe + 4f + 4 * 80f
         val types = TType.values()
         for (i in types.indices) {
             val t = types[i]
-            val l = 4f + i * 58f
+            val l = safe + 4f + i * 80f
             val top = btnTop
-            val r = l + 54f
+            val r = l + 72f
             val bot = btnBot
             drawButton(c, b, "shop$i", l, top, r, bot, "", buildType == t, gold >= t.cost || buildType == t)
-            val bmp = PixelArt.get(t.base)
-            c.drawBitmap(bmp, null, RectF(l + 11f, top + 6f, l + 43f, top + 38f), pBitmap)
+            // sprites dessines sans deformation, centres avec une marge :
+            // rien ne depasse du cadre du bouton
+            val spx = l + 36f
+            val spy = top + 20f
+            val base = PixelArt.get(t.base)
+            val scB = minOf(30f / base.width, 30f / base.height)
+            val wb = base.width * scB
+            val hb = base.height * scB
+            c.drawBitmap(base, null, RectF(spx - wb / 2f, spy - hb / 2f, spx + wb / 2f, spy + hb / 2f), pBitmap)
             val head = PixelArt.get(t.head)
-            c.drawBitmap(head, null, RectF(l + 11f, top + 2f, l + 43f, top + 34f), pBitmap)
+            val scH = minOf(30f / head.width, 30f / head.height)
+            val wh = head.width * scH
+            val hh = head.height * scH
+            c.drawBitmap(head, null, RectF(spx - wh / 2f, spy - hh / 2f - 2f, spx + wh / 2f, spy + hh / 2f - 2f), pBitmap)
             pSmall.color = if (gold >= t.cost) 0xFFF4C542.toInt() else 0xFFFF7070.toInt()
             val costTxt = "${t.cost}or"
-            c.drawText(costTxt, (l + r) / 2f - pSmall.measureText(costTxt) / 2f, top + 54f, pSmall)
+            c.drawText(costTxt, (l + r) / 2f - pSmall.measureText(costTxt) / 2f, top + 50f, pSmall)
             pSmall.color = 0xFF9AB0C8.toInt()
-            c.drawText(t.nom, (l + r) / 2f - pSmall.measureText(t.nom) / 2f, top + 74f, pSmall)
+            c.drawText(t.nom, (l + r) / 2f - pSmall.measureText(t.nom) / 2f, top + 70f, pSmall)
             pSmall.color = Color.WHITE
         }
 
-        // vague suivante
-        val nwL = vw - 204f
-        val nwR = vw - 92f
-        val nwT = btnTop
-        val nwB = btnBot
+        // vague suivante / vitesse / pause : cluster a droite, marge securisee
+        val pauseR = vw - safe
+        val pauseL = pauseR - 52f
+        val speedR = pauseL - 8f
+        val speedL = speedR - 56f
+        val waveR = speedL - 8f
+        val waveL = waveR - 120f
         if (waveActive) {
-            drawButton(c, b, "noop", nwL, nwT, nwR, nwB, "VAGUE $wave", false, false)
+            drawButton(c, b, "noop", waveL, btnTop, waveR, btnBot, "VAGUE $wave", false, false)
         } else {
-            drawButton(c, b, "next", nwL, nwT, nwR, nwB, "VAGUE ${wave + 1}", false)
+            drawButton(c, b, "next", waveL, btnTop, waveR, btnBot, "VAGUE ${wave + 1}", false, true, 0xFF2FA84F.toInt())
             val s = "${intermission.toInt()}s (+${(intermission * 1.5f).toInt()}or)"
             pSmall.color = 0xFFF4C542.toInt()
-            c.drawText(s, (nwL + nwR) / 2f - pSmall.measureText(s) / 2f, nwT + 66f, pSmall)
+            c.drawText(s, (waveL + waveR) / 2f - pSmall.measureText(s) / 2f, btnTop + 66f, pSmall)
             pSmall.color = Color.WHITE
         }
 
         // vitesse / pause / son
-        drawButton(c, b, "speed", vw - 88f, btnTop, vw - 44f, btnBot, "x$speedMult", speedMult > 1)
-        b["pause"] = RectF(vw - 40f, btnTop, vw, btnBot)
+        drawButton(c, b, "speed", speedL, btnTop, speedR, btnBot, "x$speedMult", speedMult > 1)
+        b["pause"] = RectF(pauseL, btnTop, pauseR, btnBot)
         pFill.style = Paint.Style.FILL
         pFill.color = 0xFF8E3030.toInt()
-        c.drawRect(vw - 40f, btnTop, vw, btnBot, pFill)
+        c.drawRect(pauseL, btnTop, pauseR, btnBot, pFill)
         pStroke.style = Paint.Style.STROKE
         pStroke.strokeWidth = 2f
         pStroke.color = 0xFFC25B5B.toInt()
-        c.drawRect(vw - 39f, btnTop + 1f, vw - 1f, btnBot - 1f, pStroke)
+        c.drawRect(pauseL + 1f, btnTop + 1f, pauseR - 1f, btnBot - 1f, pStroke)
         pText.color = Color.WHITE
-        c.drawText("II", vw - 20f - pText.measureText("II") / 2f, btnTop + 49f, pText)
+        c.drawText("II", (pauseL + pauseR) / 2f - pText.measureText("II") / 2f, btnTop + 43f, pText)
 
-        // panneau contextuel a droite (textes centres)
+        // panneau contextuel : textes centres entre la boutique et les boutons
+        // d'action, eux-memes a gauche du cluster vague/vitesse/pause (sans chevauchement)
         val sel = selected
         val bt = buildType
-        val cxL = (240f + vw - 224f) / 2f   // centre de la zone texte contextuelle
-        val cxS = cxL
-        val cxF = cxL
+        val cancelR = waveL - 8f
+        val cancelL = cancelR - 110f
+        val sellR = cancelR
+        val sellL = sellR - 110f
+        val upR = sellL - 8f
+        val upL = upR - 110f
+        val cxL = (shopEnd + cancelL) / 2f
+        val cxS = (shopEnd + upL) / 2f
+        val cxF = (shopEnd + waveL) / 2f
         if (bt != null) {
             pText.color = Color.WHITE
             val d1 = "${bt.nom}: ${bt.desc}"
@@ -1295,7 +1334,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val d3 = "Glissez pour construire"
             c.drawText(d3, cxL - pSmall.measureText(d3) / 2f, btnTop + 66f, pSmall)
             pSmall.color = Color.WHITE
-            drawButton(c, b, "cancel", vw - 132f, btnTop + 18f, vw - 44f, btnTop + 58f, "ANNULER", false)
+            drawButton(c, b, "cancel", cancelL, btnTop + 24f, cancelR, btnTop + 64f, "ANNULER", false)
         } else if (sel != null) {
             pText.color = Color.WHITE
             val s1 = "${sel.type.nom} Nv.${sel.level}"
@@ -1309,14 +1348,14 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             pSmall.color = Color.WHITE
             if (sel.level < 3) {
                 val cost = sel.upgradeCost()
-                drawButton(c, b, "upgrade", vw - 224f, btnTop + 16f, vw - 136f, btnTop + 68f, "UP $cost", false, gold >= cost)
+                drawButton(c, b, "upgrade", upL, btnTop + 20f, upR, btnTop + 68f, "UP $cost", false, gold >= cost)
             } else {
                 pSmall.color = 0xFF9AB0C8.toInt()
                 val mx = "MAX"
                 c.drawText(mx, cxS - pSmall.measureText(mx) / 2f, btnTop + 46f, pSmall)
                 pSmall.color = Color.WHITE
             }
-            drawButton(c, b, "sell", vw - 132f, btnTop + 16f, vw - 48f, btnTop + 68f, "VENDRE", false)
+            drawButton(c, b, "sell", sellL, btnTop + 20f, sellR, btnTop + 68f, "VENDRE", false)
         } else {
             pSmall.color = 0xFF9AB0C8.toInt()
             val h1 = "Choisissez une tourelle"
@@ -1336,15 +1375,149 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
     private fun renderTitle(c: Canvas, b: MutableMap<String, RectF>) {
         c.drawBitmap(map, 0f, 0f, pBitmap)
         pFill.style = Paint.Style.FILL
-        pFill.color = 0xF5111418.toInt()
-        c.drawRect(-offX, -offYc, viewW - offX, viewH - offYc, pFill)
+        // ciel degradé + etoiles (pixel art)
+        val sky = intArrayOf(0xFF0D1B2E.toInt(), 0xFF142244.toInt(), 0xFF1B1A4A.toInt(), 0xFF261248.toInt())
+        val bandH = viewH / sky.size
+        var by = -offYc
+        for (col in sky) {
+            pFill.color = col
+            c.drawRect(-offX, by, viewW - offX, by + bandH + 1f, pFill)
+            by += bandH
+        }
+        val r = java.util.Random(7)
+        for (i in 0 until 50) {
+            val sx = -offX + r.nextFloat() * (viewW - 2f * offX - 2f)
+            val sy = -offYc + r.nextFloat() * (viewH * 0.6f)
+            pFill.color = if (i % 3 == 0) 0xFFFFE9A8.toInt() else 0xFFBFD4FF.toInt()
+            c.drawRect(sx, sy, sx + 2f, sy + 2f, pFill)
+        }
 
-        c.drawBitmap(PixelArt.get("nexus"), null, RectF(364f, 26f, 436f, 98f), pBitmap)
+        // --- scene de bataille en arriere-plan (sprites du jeu) ---
+        val left = -offX
+        val right = viewW - offX
+        val sceneW = right - left
+        val gy = 268f   // horizon
 
-        pMenuTitle.color = 0xFFAEC6FF.toInt()
-        c.drawText("PIXEL RIFT", VW / 2f - pMenuTitle.measureText("PIXEL RIFT") / 2f, 136f, pMenuTitle)
+        // montagnes lointaines, deux tons
+        var mx = left
+        var mi = 0
+        while (mx < right) {
+            val wM = 56f + r.nextInt(56)
+            val hM = 26f + r.nextInt(34)
+            pFill.color = if (mi % 2 == 0) 0xFF1C1533.toInt() else 0xFF251B45.toInt()
+            var xx = mx
+            while (xx < mx + wM && xx < right) {
+                val t2 = 1f - Math.abs((xx - mx) / wM - 0.5f) * 2f
+                c.drawRect(xx, gy - hM * t2, xx + 4f, gy, pFill)
+                xx += 4f
+            }
+            mx += wM * 0.65f
+            mi++
+        }
+
+        // champ en herbe : bande inferieure de la texture de la carte
+        val groundH = (viewH - gy).toInt().coerceAtMost(map.height)
+        c.drawBitmap(map, android.graphics.Rect(0, map.height - groundH, map.width, map.height),
+            RectF(left, gy, right, viewH), pBitmap)
+        pFill.color = 0x38101418.toInt()
+        c.drawRect(left, gy, right, viewH, pFill)
+
+        fun spr(name: String, x: Float, y: Float, s: Float) {
+            val bmp = PixelArt.get(name)
+            val w = bmp.width * s
+            val h = bmp.height * s
+            c.drawBitmap(bmp, null, RectF(x - w / 2f, y - h, x + w / 2f, y), pBitmap)
+        }
+        fun turret(type: Int, x: Float, y: Float, s: Float) {
+            val base = PixelArt.get("base$type")
+            val w = 48f * s
+            c.drawBitmap(base, null, RectF(x - w / 2f, y - w, x + w / 2f, y), pBitmap)
+            c.drawBitmap(PixelArt.get("head$type"), null, RectF(x - w / 2f, y - w, x + w / 2f, y), pBitmap)
+        }
+        fun boom(x: Float, y: Float, s: Float) {
+            pFill.style = Paint.Style.FILL
+            pFill.color = 0xFFFF7043.toInt()
+            c.drawRect(x - 8f * s, y - 2f * s, x + 8f * s, y + 2f * s, pFill)
+            c.drawRect(x - 2f * s, y - 8f * s, x + 2f * s, y + 8f * s, pFill)
+            pFill.color = 0xFFFFD54A.toInt()
+            c.drawRect(x - 4f * s, y - 4f * s, x + 4f * s, y + 4f * s, pFill)
+            pFill.color = 0xFFFFFFFF.toInt()
+            c.drawRect(x - 2f * s, y - 2f * s, x + 2f * s, y + 2f * s, pFill)
+        }
+        val fx = { f: Float -> left + f * sceneW }
+
+        // decor naturel
+        spr("arbre", fx(0.13f), gy + 66f, 2.2f)
+        spr("rocher", fx(0.30f), gy + 58f, 2.0f)
+        spr("buisson", fx(0.68f), gy + 62f, 2.0f)
+        spr("arbre", fx(0.91f), gy + 60f, 1.8f)
+        spr("buisson", fx(0.45f), gy + 102f, 1.6f)
+
+        // portail ennemi a gauche, nexus a defendre a droite
+        spr("portail", fx(0.05f), gy + 84f, 2.4f)
+        spr("nexus", fx(0.95f), gy + 84f, 2.4f)
+
+        // les quatre tourelles en position de defense
+        turret(1, fx(0.20f), gy + 96f, 1.4f)
+        turret(2, fx(0.33f), gy + 78f, 1.2f)
+        turret(3, fx(0.70f), gy + 80f, 1.2f)
+        turret(4, fx(0.84f), gy + 98f, 1.4f)
+
+        // vagues ennemies qui avancent vers le nexus
+        spr("melee", fx(0.44f), gy + 92f, 2.2f)
+        spr("momie", fx(0.50f), gy + 84f, 2.0f)
+        spr("minotaure", fx(0.56f), gy + 94f, 2.2f)
+        spr("valkyrie", fx(0.62f), gy + 82f, 2.0f)
+        spr("caster", fx(0.52f), gy + 112f, 2.2f)
+        spr("magerunes", fx(0.60f), gy + 118f, 2.0f)
+
+        // dragons en vol
+        spr("dragon1", fx(0.47f), gy - 14f, 2.2f)
+        spr("dragon2", fx(0.66f), gy - 22f, 2.0f)
+
+        // projectiles en vol
+        spr("bolt", fx(0.27f), gy + 40f, 1.6f)
+        spr("bolt", fx(0.36f), gy + 52f, 1.6f)
+        spr("venin", fx(0.40f), gy + 66f, 1.6f)
+        spr("obus", fx(0.76f), gy - 18f, 1.6f)
+
+        // impacts et flash de tir
+        boom(fx(0.53f), gy + 74f, 1.4f)
+        boom(fx(0.58f), gy + 58f, 1.0f)
+        boom(fx(0.20f), gy + 38f, 0.7f)
+
+        // eclair de la bobine orage vers le dragon
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 2f
+        pStroke.color = 0xFF5FF2FF.toInt()
+        var lx = fx(0.84f)
+        var ly = gy + 34f
+        var k = 0
+        while (ly > gy - 30f && k < 6) {
+            val nx2 = lx + (fx(0.66f) - lx) * 0.3f + (r.nextFloat() - 0.5f) * 14f
+            val ny2 = ly + (gy - 30f - ly) * 0.3f
+            c.drawLine(lx, ly, nx2, ny2, pStroke)
+            lx = nx2
+            ly = ny2
+            k++
+        }
+        pFill.style = Paint.Style.FILL
+
+        // assombrit legerement pour la lisibilite du titre
+        pFill.color = 0x52101420.toInt()
+        c.drawRect(left, -offYc, right, viewH - offYc, pFill)
+
+        val cx = VW / 2f
+        c.drawBitmap(PixelArt.get("nexus"), null, RectF(cx - 36f, 26f, cx + 36f, 98f), pBitmap)
+
+        // titre dore avec ombre
+        pMenuTitle.color = 0xFF0A0A14.toInt()
+        c.drawText("PIXEL RIFT", cx - pMenuTitle.measureText("PIXEL RIFT") / 2f + 3f, 139f, pMenuTitle)
+        c.drawText("DEFENCE", cx - pMenuTitle.measureText("DEFENCE") / 2f + 3f, 177f, pMenuTitle)
         pMenuTitle.color = 0xFFF4C542.toInt()
-        c.drawText("DEFENCE", VW / 2f - pMenuTitle.measureText("DEFENCE") / 2f, 174f, pMenuTitle)
+        c.drawText("PIXEL RIFT", cx - pMenuTitle.measureText("PIXEL RIFT") / 2f, 136f, pMenuTitle)
+        pMenuTitle.color = 0xFFFFDE7A.toInt()
+        c.drawText("DEFENCE", cx - pMenuTitle.measureText("DEFENCE") / 2f, 174f, pMenuTitle)
 
         pMenuSub.color = 0xFFCAC4D0.toInt()
         val sub = "Defendez le nexus des vagues ennemies"
@@ -1353,18 +1526,24 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
         val hint = "Les tourelles bloquent le chemin. Les dragons volent !"
         c.drawText(hint, VW / 2f - pMenuSmall.measureText(hint) / 2f, 228f, pMenuSmall)
 
-        segmented(c, b, 220f, 244f, 580f, 288f,
+        segmented(c, b, cx - 180f, 244f, cx + 180f, 288f,
             listOf(Triple("mode50", "50 VAGUES", Mode.WAVES50), Triple("modeEnd", "INFINI", Mode.ENDLESS)), mode)
-        segmented(c, b, 220f, 300f, 580f, 344f,
+        segmented(c, b, cx - 180f, 300f, cx + 180f, 344f,
             listOf(Triple("diffN", "NORMAL", Diff.NORMAL), Triple("diffH", "DIFFICILE", Diff.HARD)), diff)
 
-        // bouton principal rempli (filled button M3)
-        b["start"] = RectF(300f, 362f, 500f, 414f)
+        // bouton principal rempli (vert vif, avec relief)
+        b["start"] = RectF(cx - 100f, 362f, cx + 100f, 414f)
         pFill.style = Paint.Style.FILL
-        pFill.color = 0xFFAEC6FF.toInt()
-        c.drawRoundRect(RectF(300f, 362f, 500f, 414f), 26f, 26f, pFill)
-        pMenuCta.color = 0xFF002E6F.toInt()
-        c.drawText("JOUER", VW / 2f - pMenuCta.measureText("JOUER") / 2f, 395f, pMenuCta)
+        pFill.color = 0xFF1E8F30.toInt()
+        c.drawRoundRect(RectF(cx - 100f, 366f, cx + 100f, 418f), 26f, 26f, pFill)
+        pFill.color = 0xFF3DDC55.toInt()
+        c.drawRoundRect(RectF(cx - 100f, 362f, cx + 100f, 414f), 26f, 26f, pFill)
+        pStroke.style = Paint.Style.STROKE
+        pStroke.strokeWidth = 2f
+        pStroke.color = 0xFFA6FFB0.toInt()
+        c.drawRoundRect(RectF(cx - 98f, 364f, cx + 98f, 412f), 24f, 24f, pStroke)
+        pMenuCta.color = 0xFF06380F.toInt()
+        c.drawText("JOUER", cx - pMenuCta.measureText("JOUER") / 2f, 395f, pMenuCta)
 
         // puce record (assist chip M3)
         val credit = "Hommage pixel art non-officiel a LoL: Turret Defence (2009)"
@@ -1401,7 +1580,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             val selectedSeg = value == current
             if (selectedSeg) {
                 pFill.style = Paint.Style.FILL
-                pFill.color = 0xFF3E4756.toInt()
+                pFill.color = 0xFF2E6FDB.toInt()
                 c.drawRoundRect(RectF(sl + 3f, t + 3f, sl + w - 3f, bo - 3f), 19f, 19f, pFill)
             }
             if (i > 0) {
@@ -1410,7 +1589,7 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
                     c.drawLine(sl, t + 10f, sl, bo - 10f, pStroke)
                 }
             }
-            pMenuBtn.color = if (selectedSeg) 0xFFD8E2FF.toInt() else 0xFFCAC4D0.toInt()
+            pMenuBtn.color = if (selectedSeg) Color.WHITE else 0xFFB9C6D8.toInt()
             val lab = if (selectedSeg) "✓ $label" else label
             c.drawText(lab, sl + w / 2f - pMenuBtn.measureText(lab) / 2f, (t + bo) / 2f + 5f, pMenuBtn)
         }
@@ -1418,14 +1597,16 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
 
     private fun renderPause(c: Canvas, b: MutableMap<String, RectF>) {
         pFill.style = Paint.Style.FILL
-        pFill.color = 0xA0000000.toInt()
+        pFill.color = 0xB3101828.toInt()
         c.drawRect(-offX, -offYc, viewW - offX, viewH - offYc, pFill)
+        pHuge.color = 0xFF0A0A14.toInt()
+        c.drawText("PAUSE", VW / 2f - pHuge.measureText("PAUSE") / 2f + 3f, 173f, pHuge)
         pHuge.color = Color.WHITE
-        val t = "PAUSE"
-        c.drawText(t, VW / 2f - pHuge.measureText(t) / 2f, 170f, pHuge)
-        drawButton(c, b, "resume", 300f, 210f, 500f, 260f, "REPRENDRE", true)
-        drawButton(c, b, "restart", 300f, 270f, 500f, 320f, "RECOMMENCER", false)
-        drawButton(c, b, "menu", 300f, 330f, 500f, 380f, "MENU", false)
+        c.drawText("PAUSE", VW / 2f - pHuge.measureText("PAUSE") / 2f, 170f, pHuge)
+        val cx = VW / 2f
+        drawButton(c, b, "resume", cx - 100f, 210f, cx + 100f, 260f, "REPRENDRE", true)
+        drawButton(c, b, "restart", cx - 100f, 270f, cx + 100f, 320f, "RECOMMENCER", false)
+        drawButton(c, b, "menu", cx - 100f, 330f, cx + 100f, 380f, "MENU", false)
     }
 
     private fun renderEnd(c: Canvas, b: MutableMap<String, RectF>, victory: Boolean) {
@@ -1454,7 +1635,8 @@ class Game(@Suppress("UNUSED_PARAMETER") view: Any) {
             c.drawText(rec, VW / 2f - pSmall.measureText(rec) / 2f, 302f, pSmall)
             pSmall.color = Color.WHITE
         }
-        drawButton(c, b, "restart", 300f, 325f, 500f, 380f, "REJOUER", true)
-        drawButton(c, b, "menu", 300f, 390f, 500f, 445f, "MENU", false)
+        val cx = VW / 2f
+        drawButton(c, b, "restart", cx - 100f, 325f, cx + 100f, 380f, "REJOUER", true)
+        drawButton(c, b, "menu", cx - 100f, 390f, cx + 100f, 445f, "MENU", false)
     }
 }

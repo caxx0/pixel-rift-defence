@@ -12,7 +12,7 @@ import kotlin.math.min
 
 class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
 
-    val game = Game(this)
+    val game: Game
 
     private var thread: Thread? = null
 
@@ -23,6 +23,13 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     private var surfaceReady = false
 
     init {
+        // grille dimensionnee pour que le terrain remplisse toute la largeur
+        val dm = resources.displayMetrics
+        val longSide = maxOf(dm.widthPixels, dm.heightPixels).toFloat()
+        val shortSide = minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1).toFloat()
+        val estViewW = longSide * Game.VH / shortSide
+        val cols = (estViewW / Game.CELL).toInt().coerceIn(10, 64)
+        game = Game(this, cols)
         holder.addCallback(this)
         isFocusable = true
         isFocusableInTouchMode = true
@@ -85,9 +92,9 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
             try {
                 val w = canvas.width.toFloat()
                 val h = canvas.height.toFloat()
-                // canvas virtuel adaptatif : meme echelle, mais la largeur/hauteur
-                // virtuelle suit le ratio reel de l'ecran (plus de bandes noires)
-                val scale = min(w / Game.VW, h / Game.VH)
+                // canvas virtuel : hauteur fixe (VH), largeur suivant le ratio reel
+                // -> le terrain (grille) remplit toute la largeur, plus de bandes noires
+                val scale = h / Game.VH
                 game.viewW = w / scale
                 game.viewH = h / scale
                 canvas.drawColor(Color.BLACK)
@@ -106,9 +113,8 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     }
 
     private fun toGameCoords(x: Float, y: Float): Pair<Float, Float> {
-        val w = if (surfW > 0) surfW.toFloat() else width.toFloat()
         val h = if (surfH > 0) surfH.toFloat() else height.toFloat()
-        val scale = min(w / Game.VW, h / Game.VH)
+        val scale = h / Game.VH
         return Pair(x / scale, y / scale)
     }
 
